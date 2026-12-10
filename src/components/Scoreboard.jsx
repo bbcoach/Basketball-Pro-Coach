@@ -5,17 +5,23 @@ import { ACCENT } from '../state/config'
 import { COND } from '../theme'
 import { useLandscape } from '../lib/useLandscape'
 import { useWakeLock } from '../lib/useWakeLock'
+import { playDrillAlert, unlockDrillAlert } from '../lib/drillAlert'
 
 // A plain score for a training game: two teams, big numbers, +1 +2 +3. No game
 // to create, nothing to set up — it keeps its own little state on the device
 // so it survives closing the app, and stays out of the stat tracker.
 const KEY = 'tb.scoreboard.v1'
-const FRESH = { a: 0, b: 0, nameA: 'Team A', nameB: 'Team B', log: [] }
+const FRESH = { a: 0, b: 0, nameA: 'Team A', nameB: 'Team B', log: [], dur: 600, left: 600, endAt: null }
+const PRESETS = [5, 8, 10, 12, 15]
+const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY))
-    if (s && Number.isFinite(s.a) && Number.isFinite(s.b)) return { ...FRESH, ...s, log: Array.isArray(s.log) ? s.log.slice(-200) : [] }
+    if (s && Number.isFinite(s.a) && Number.isFinite(s.b)) {
+      const dur = Number.isFinite(s.dur) ? Math.max(60, Math.min(5940, s.dur)) : FRESH.dur
+      return { ...FRESH, ...s, dur, left: Number.isFinite(s.left) ? Math.max(0, Math.min(dur, s.left)) : dur, endAt: Number.isFinite(s.endAt) ? s.endAt : null, log: Array.isArray(s.log) ? s.log.slice(-200) : [] }
+    }
   } catch { /* nothing saved yet, or unreadable */ }
   return FRESH
 }
@@ -53,11 +59,36 @@ export default function Scoreboard() {
   const { closeScoreboard, askConfirm } = useApp()
   const landscape = useLandscape()
   const [st, setSt] = useState(load)
+  const [now, setNow] = useState(() => Date.now())
   // propped up on a bench for the whole game: don't let the screen go dark
   useWakeLock(true)
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(st)) } catch { /* ignore quota errors */ }
   }, [st])
+
+  // The clock keeps time by its end moment, not by counting ticks, so it stays right
+  // when the phone sleeps or the app is closed for a minute.
+  const running = st.endAt != null
+  const left = running ? Math.max(0, Math.ceil((st.endAt - now) / 1000)) : st.left
+  useEffect(() => {
+    if (!running) return undefined
+    const tick = () => setNow(Date.now())
+    tick()
+    const id = setInterval(tick, 250)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
+  }, [running])
+  // time is up: the buzzer, once, and the clock stops at 0:00
+  useEffect(() => {
+    if (running && st.endAt - now <= 0) {
+      if (Date.now() - st.endAt < 5000) playDrillAlert()
+      setSt((s) => ({ ...s, left: 0, endAt: null }))
+    }
+  }, [running, now, st.endAt])
+  const start = () => { unlockDrillAlert(); setSt((s) => { const l = s.left > 0 ? s.left : s.dur; return { ...s, left: l, endAt: Date.now() + l * 1000 } }) }
+  const pause = () => setSt((s) => (s.endAt == null ? s : { ...s, left: Math.max(0, Math.ceil((s.endAt - Date.now()) / 1000)), endAt: null }))
+  const resetClock = () => setSt((s) => ({ ...s, left: s.dur, endAt: null }))
+  const setDur = (sec) => setSt((s) => { const d = Math.max(60, Math.min(5940, sec)); return { ...s, dur: d, left: d, endAt: null } })
 
   const add = (side) => (n) => setSt((s) => {
     const next = Math.max(0, s[side] + n)
@@ -71,13 +102,30 @@ export default function Scoreboard() {
     return { ...s, [last.s]: Math.max(0, s[last.s] - last.d), log: s.log.slice(0, -1) }
   })
   const swap = () => setSt((s) => ({ ...s, a: s.b, b: s.a, nameA: s.nameB, nameB: s.nameA, log: s.log.map((e) => ({ ...e, s: e.s === 'a' ? 'b' : 'a' })) }))
-  const reset = () => askConfirm({ title: 'Reset score', message: 'Set both teams back to 0? The team names stay.', confirmLabel: 'Reset', onConfirm: () => setSt((s) => ({ ...s, a: 0, b: 0, log: [] })) })
+  const reset = () => askConfirm({ title: 'Reset score', message: 'Set both teams back to 0? The team names and the clock stay.', confirmLabel: 'Reset', onConfirm: () => setSt((s) => ({ ...s, a: 0, b: 0, log: [] })) })
 
   const foot = { flex: 1, textAlign: 'center', padding: '12px 6px', borderRadius: 14, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.85)', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', userSelect: 'none', touchAction: 'manipulation' }
+  const step = { width: 38, height: 42, flex: 'none', borderRadius: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 20, fontWeight: 700, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' }
   const tie = st.a === st.b
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: landscape ? '10px env(safe-area-inset-right, 0px) 10px env(safe-area-inset-left, 0px)' : 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
       <ScreenHeader title="Scoreboard" line="Quick score for training games" onClose={closeScoreboard} style={landscape ? { padding: '0 18px 6px' } : undefined} />
+      <div style={{ margin: '0 14px 10px', padding: landscape ? '6px 12px' : '8px 12px 10px', borderRadius: 20, background: 'rgba(255,255,255,.04)', border: '1px solid ' + (left === 0 && !running ? '#ff5d4a' : 'rgba(255,255,255,.08)'), display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div onClick={() => !running && setDur(st.dur - 60)} aria-label="One minute less" style={{ ...step, opacity: running ? 0.3 : 1 }}>−</div>
+          <div aria-label="Time left" style={{ flex: 1, minWidth: 0, textAlign: 'center', fontFamily: COND, fontWeight: 800, fontSize: landscape ? 44 : 52, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: left === 0 ? '#ff5d4a' : running && left <= 10 ? ACCENT : '#fff' }}>{mmss(left)}</div>
+          <div onClick={() => !running && setDur(st.dur + 60)} aria-label="One minute more" style={{ ...step, opacity: running ? 0.3 : 1 }}>＋</div>
+          <div onClick={running ? pause : start} role="button" style={{ minWidth: landscape ? 110 : 86, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: running ? 'rgba(255,255,255,.1)' : ACCENT, color: running ? '#fff' : '#101012', fontSize: 15, fontWeight: 800, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' }}>{running ? '❙❙ Pause' : left === 0 ? '▶ Restart' : left < st.dur ? '▶ Resume' : '▶ Start'}</div>
+          <div onClick={resetClock} aria-label="Reset the clock" style={{ ...step, opacity: left === st.dur && !running ? 0.35 : 1 }}>↺</div>
+        </div>
+        {!running && (
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+            {PRESETS.map((m) => (
+              <div key={m} onClick={() => setDur(m * 60)} style={{ padding: '5px 12px', borderRadius: 10, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: st.dur === m * 60 ? ACCENT : 'rgba(255,255,255,.07)', color: st.dur === m * 60 ? '#101012' : 'rgba(255,255,255,.8)' }}>{m} min</div>
+            ))}
+          </div>
+        )}
+      </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: landscape ? 'row' : 'column', gap: 10, padding: landscape ? '0 14px' : '0 14px' }}>
         <Panel side="a" name={st.nameA} score={st.a} lead={!tie && st.a > st.b} tie={tie} onName={(v) => setSt((s) => ({ ...s, nameA: v }))} onAdd={add('a')} landscape={landscape} />
         <Panel side="b" name={st.nameB} score={st.b} lead={!tie && st.b > st.a} tie={tie} onName={(v) => setSt((s) => ({ ...s, nameB: v }))} onAdd={add('b')} landscape={landscape} />
@@ -85,7 +133,7 @@ export default function Scoreboard() {
       <div style={{ display: 'flex', gap: 8, padding: landscape ? '10px 14px 0' : '10px 14px 0' }}>
         <div onClick={undo} style={{ ...foot, opacity: st.log.length ? 1 : 0.4 }}>↶ Undo</div>
         <div onClick={swap} style={foot}>⇄ Swap</div>
-        <div onClick={reset} style={foot}>Reset</div>
+        <div onClick={reset} style={foot}>Reset score</div>
       </div>
     </div>
   )
