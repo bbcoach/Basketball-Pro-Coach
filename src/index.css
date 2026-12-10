@@ -363,3 +363,11 @@ button:focus-visible {
   outline-offset: 2px;
   border-color: rgba(232, 177, 60, 0.5) !important;
 }
+
+/* Scoreboard: the score is sized from the box the panel leaves it, so a short
+   landscape screen can never push it over the team name or the buttons. */
+.sb-score { container-type: size; }
+.sb-num { font-size: 18vh; line-height: 1; }
+@supports (font-size: 1cqh) {
+  .sb-num { font-size: min(82cqh, 52cqw); }
+}
