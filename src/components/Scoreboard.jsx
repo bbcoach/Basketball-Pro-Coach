@@ -12,7 +12,6 @@ import { playDrillAlert, unlockDrillAlert } from '../lib/drillAlert'
 // so it survives closing the app, and stays out of the stat tracker.
 const KEY = 'tb.scoreboard.v1'
 const FRESH = { a: 0, b: 0, nameA: 'Team A', nameB: 'Team B', log: [], dur: 600, left: 600, endAt: null }
-const PRESETS = [5, 8, 10, 12, 15]
 const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 
 function load() {
@@ -110,21 +109,14 @@ export default function Scoreboard() {
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: landscape ? '10px env(safe-area-inset-right, 0px) 10px env(safe-area-inset-left, 0px)' : 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
       <ScreenHeader title="Scoreboard" line="Quick score for training games" onClose={closeScoreboard} style={landscape ? { padding: '0 18px 6px' } : undefined} />
-      <div style={{ margin: '0 14px 10px', padding: landscape ? '6px 12px' : '8px 12px 10px', borderRadius: 20, background: 'rgba(255,255,255,.04)', border: '1px solid ' + (left === 0 && !running ? '#ff5d4a' : 'rgba(255,255,255,.08)'), display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ margin: '0 14px 10px', padding: landscape ? '6px 12px 8px' : '10px 12px 12px', borderRadius: 20, background: 'rgba(255,255,255,.04)', border: '1px solid ' + (left === 0 && !running ? '#ff5d4a' : 'rgba(255,255,255,.08)'), display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div aria-label="Time left" style={{ textAlign: 'center', fontFamily: COND, fontWeight: 800, fontSize: landscape ? 52 : 68, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: left === 0 ? '#ff5d4a' : running && left <= 10 ? ACCENT : '#fff' }}>{mmss(left)}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div onClick={() => !running && setDur(st.dur - 60)} aria-label="One minute less" style={{ ...step, opacity: running ? 0.3 : 1 }}>−</div>
-          <div aria-label="Time left" style={{ flex: 1, minWidth: 0, textAlign: 'center', fontFamily: COND, fontWeight: 800, fontSize: landscape ? 44 : 52, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: left === 0 ? '#ff5d4a' : running && left <= 10 ? ACCENT : '#fff' }}>{mmss(left)}</div>
+          <div onClick={running ? pause : start} role="button" style={{ flex: 1, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: running ? 'rgba(255,255,255,.1)' : ACCENT, color: running ? '#fff' : '#101012', fontSize: 15, fontWeight: 800, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' }}>{running ? '❙❙ Pause' : left === 0 ? '▶ Restart' : left < st.dur ? '▶ Resume' : '▶ Start'}</div>
           <div onClick={() => !running && setDur(st.dur + 60)} aria-label="One minute more" style={{ ...step, opacity: running ? 0.3 : 1 }}>＋</div>
-          <div onClick={running ? pause : start} role="button" style={{ minWidth: landscape ? 110 : 86, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: running ? 'rgba(255,255,255,.1)' : ACCENT, color: running ? '#fff' : '#101012', fontSize: 15, fontWeight: 800, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' }}>{running ? '❙❙ Pause' : left === 0 ? '▶ Restart' : left < st.dur ? '▶ Resume' : '▶ Start'}</div>
           <div onClick={resetClock} aria-label="Reset the clock" style={{ ...step, opacity: left === st.dur && !running ? 0.35 : 1 }}>↺</div>
         </div>
-        {!running && (
-          <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-            {PRESETS.map((m) => (
-              <div key={m} onClick={() => setDur(m * 60)} style={{ padding: '5px 12px', borderRadius: 10, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', background: st.dur === m * 60 ? ACCENT : 'rgba(255,255,255,.07)', color: st.dur === m * 60 ? '#101012' : 'rgba(255,255,255,.8)' }}>{m} min</div>
-            ))}
-          </div>
-        )}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: landscape ? 'row' : 'column', gap: 10, padding: landscape ? '0 14px' : '0 14px' }}>
         <Panel side="a" name={st.nameA} score={st.a} lead={!tie && st.a > st.b} tie={tie} onName={(v) => setSt((s) => ({ ...s, nameA: v }))} onAdd={add('a')} landscape={landscape} />
