@@ -853,6 +853,8 @@ export function AppProvider({ children }) {
   const openTeams = () => set({ screen: 'teams', teamsDetail: false })
   const closeTeams = () => set({ screen: 'home', teamsDetail: false })
   const openSchedule = () => set({ screen: 'schedule' })
+  const openScoreboard = () => set({ screen: 'scoreboard' })
+  const closeScoreboard = () => set({ screen: 'home' })
   const closeSchedule = () => set({ screen: 'home' })
   // Schedule can show entries from every team at once — opening one that
   // belongs to a team other than the currently active one has to switch
@@ -1465,7 +1467,7 @@ export function AppProvider({ children }) {
     openImport, closeImport, setImportText, submitImport,
     enterFullScreen, exitFullScreen, setView3d, setCam3d, setPaths3d, setQuality3d, cyclePov,
     openStats, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, closeTeams, openInfo, closeInfo,
-    openSchedule, closeSchedule, goToSession, goToGame, openBackup, closeBackup, openSync, closeSync,
+    openSchedule, closeSchedule, openScoreboard, closeScoreboard, goToSession, goToGame, openBackup, closeBackup, openSync, closeSync,
     askConfirm, closeConfirm, runConfirm, showToast,
     selectTeam, backToTeamsList, newTeam, renameTeam, askRemoveTeam, closeRemoveTeam, confirmRemoveTeam,
     addPlayer, editPlayer, cancelEditPlayer, removePlayer, importRosterPlayers, copyRosterPlayers, copyPlayerToTeam, unlinkPlayer, exportRosterCsv, updatePlayer, openPlayerDetail, closePlayerDetail, selectStatPlayer, logStat, logOppScore, undoStat, toggleCourt, setPlayedFlag,

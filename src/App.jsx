@@ -9,6 +9,7 @@ import Attendance from './components/attendance/Attendance'
 import Practice from './components/practice/Practice'
 import Teams from './components/teams/Teams'
 import Schedule from './components/Schedule'
+import Scoreboard from './components/Scoreboard'
 import InfoOverlay from './components/InfoOverlay'
 import BackupModal from './components/BackupModal'
 import RunScreen from './components/practice/RunScreen'
@@ -44,6 +45,7 @@ function Screen() {
       {state.screen === 'practice' && <Practice />}
       {state.screen === 'teams' && <Teams />}
       {state.screen === 'schedule' && <Schedule />}
+      {state.screen === 'scoreboard' && <Scoreboard />}
       {state.infoPage && <InfoOverlay />}
       <BackupModal />
       {state.syncOpen && (
