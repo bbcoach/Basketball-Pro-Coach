@@ -450,6 +450,9 @@ const apron = new THREE.Mesh(new THREE.PlaneGeometry(60, 70), envMat({ color: 0x
 apron.rotation.x = -Math.PI / 2
 apron.position.set(0, -0.01, 14)
 apron.receiveShadow = true
+// part of the soft background, not of the sharp scene: as a sharp, opaque floor it hid every row of the
+// stands that is seen over it, which left a black strip between the boards and the crowd
+apron.layers.set(BG_LAYER)
 scene.add(apron)
 
 function ledTexture(w) {
@@ -530,8 +533,8 @@ function ledTexture(w) {
   softFlag(lap.material); scene.add(lap)
   // a low wall in front of the stands
   const wallM = envMat({ color: 0x1e1e24 })
-  const lowWall = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), wallM); m.position.set(x, 0.4, z); scene.add(m) }
-  lowWall(0.18, 34.6, -10.5, 14); lowWall(0.18, 34.6, 10.5, 14); lowWall(21.2, 0.18, 0, -4.6); lowWall(21.2, 0.18, 0, 32.6)
+  const lowWall = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), wallM); m.position.set(x, 0.4, z); m.layers.set(BG_LAYER); scene.add(m) }
+  lowWall(0.18, 34.6, -10.5, 14); lowWall(0.18, 34.6, 10.5, 14); lowWall(21.2, 0.18, 0, -3.95); lowWall(21.2, 0.18, 0, 31.95)
   // the painted run-off: dark planks, and a thin gold line round the court
   const runoff = (() => {
     const W2 = 21; const L2 = 37; const PX = 56
@@ -567,17 +570,20 @@ function ledTexture(w) {
   // stays empty now and then) in muted blues, greys and white, with some
   // home gold — and all of it a little hazed into the hall, so it stays
   // backdrop and the players in front read first.
-  const ROWS = 12; const DEPTH = 0.85; const RISE = 0.42
-  const stepM = envMat({ color: 0x3a3a40 })
-  const seatCols = [0x2a2a2f, 0x323238]
+  // The first row sits right behind the boards (benches and the scorer's table on the long
+  // sides keep a little room), and the rows climb steeply, so there is no dark strip of
+  // floor and risers between the boards and the first spectators.
+  const ROWS = 14; const DEPTH = 0.85; const RISE = 0.46; const H0 = 0.7
+  const stepM = envMat({ color: 0x555b6c })
+  const seatCols = [0x2e3650, 0x38425f]
   const haze = new THREE.Color(HALL)
   const crowd = []
   const stepGeos = []; const seatGeos = []
   const rnd = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647 } })()
-  const stand = (cx, cz, along, len, out) => {
+  const stand = (cx, cz, along, len, out, d0) => {
     for (let r = 0; r < ROWS; r++) {
-      const d = 1.2 + r * DEPTH
-      const h = 0.55 + r * RISE
+      const d = d0 + r * DEPTH
+      const h = H0 + r * RISE
       const px = cx + out.x * (d + DEPTH / 2); const pz = cz + out.z * (d + DEPTH / 2)
       stepGeos.push(new THREE.BoxGeometry(Math.abs(along.x) * len + Math.abs(out.x) * DEPTH, h, Math.abs(along.z) * len + Math.abs(out.z) * DEPTH).translate(px, h / 2, pz))
       const sg = new THREE.BoxGeometry(Math.abs(along.x) * len + Math.abs(out.x) * 0.5, 0.08, Math.abs(along.z) * len + Math.abs(out.z) * 0.5).translate(px + out.x * 0.12, h + 0.04, pz + out.z * 0.12)
@@ -590,10 +596,10 @@ function ledTexture(w) {
       }
     }
   }
-  stand(-9.6, 14, { x: 0, z: 1 }, 34, { x: -1, z: 0 })
-  stand(9.6, 14, { x: 0, z: 1 }, 34, { x: 1, z: 0 })
-  stand(0, -3.8, { x: 1, z: 0 }, 19.2, { x: 0, z: -1 })
-  stand(0, 31.8, { x: 1, z: 0 }, 19.2, { x: 0, z: 1 })
+  stand(-9.6, 14, { x: 0, z: 1 }, 34, { x: -1, z: 0 }, 0.95)
+  stand(9.6, 14, { x: 0, z: 1 }, 34, { x: 1, z: 0 }, 0.95)
+  stand(0, -3.8, { x: 1, z: 0 }, 19.2, { x: 0, z: -1 }, 0.25)
+  stand(0, 31.8, { x: 1, z: 0 }, 19.2, { x: 0, z: 1 }, 0.25)
   const steps = new THREE.Mesh(mergeGeometries(stepGeos), stepM); steps.receiveShadow = true; scene.add(steps)
   scene.add(new THREE.Mesh(mergeGeometries(seatGeos), envMat({ color: 0xffffff, vertexColors: true })))
   const SHIRTS = [0x2e2e33, 0x3d3d43, 0x5e5e66, 0x85858c, 0xcacacd, 0xe8e9ec, 0x4f4f56, 0x9a9aa1, 0xc99a3a, 0xd9ad4a, 0xd9ad4a]
@@ -608,7 +614,7 @@ function ledTexture(w) {
     m4.compose(new THREE.Vector3(c.x, c.y + 0.36 * sz + lift, c.z), q, new THREE.Vector3(sz, sz, sz)); body.setMatrixAt(i, m4)
     m4.compose(new THREE.Vector3(c.x, c.y + 0.82 * sz + lift, c.z), q, new THREE.Vector3(sz, sz, sz)); head.setMatrixAt(i, m4)
     // further back rows sink a little further into the hall
-    const h = 0.58 + c.row * 0.025
+    const h = 0.4 + c.row * 0.03
     body.setColorAt(i, col.setHex(SHIRTS[Math.floor(rnd() * SHIRTS.length)]).lerp(haze, h))
     head.setColorAt(i, col.setHex(HEADS[Math.floor(rnd() * HEADS.length)]).lerp(haze, h))
   })

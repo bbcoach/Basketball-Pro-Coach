@@ -5,6 +5,7 @@ import { ACCENT } from '../state/config'
 import { playStepSvgs } from './playSvg'
 import { HALF, FULL } from './board-geometry'
 import { todayIso } from './dates'
+import { playable, playerRecords, ranking, roundName, standings, teamName, teamPlayers, timeFor } from './tournament'
 
 const longDate = (d) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -504,4 +505,40 @@ export function exportPlayStepsPdf(play) {
     </body></html>`
 
   openReportWindow(html, (play.name || 'play').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-steps.html')
+}
+
+// A tournament on paper: the schedule with times and results, the table or the
+// final ranking, and what each player won.
+export function exportTournamentPdf(t) {
+  const tr = (cells, tag, cls) => "<tr class='" + (cls || '') + "'>" + cells.map((c) => '<' + tag + '>' + esc(c) + '</' + tag + '>').join('') + '</tr>'
+  const name = (id) => teamName(t, id)
+  const withPlayers = (id) => name(id) + ' (' + teamPlayers(t, id).join(', ') + ')'
+  const matches = playable(t).slice().sort((a, b) => a.slot - b.slot || a.court - b.court)
+  const showTime = !!t.start
+  const head = (showTime ? ['Time'] : []).concat(t.courts > 1 ? ['Court'] : [], ['Round', 'Game', 'Result'])
+  const sched = matches.map((m) => tr((showTime ? [timeFor(t, m.slot)] : []).concat(t.courts > 1 ? [m.court] : [], [
+    roundName(t, m.round), (m.a ? name(m.a) : 'TBD') + ' – ' + (m.b ? name(m.b) : 'TBD'), m.done ? m.sa + ' : ' + m.sb : '',
+  ]), 'td')).join('')
+  const rank = ranking(t)
+  const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
+  const table = t.format === 'knockout'
+    ? '<table><thead>' + tr(['Place', 'Team'], 'th') + '</thead><tbody>' + rank.map((g) => tr([placeWord(g.place), g.teams.map(withPlayers).join(' / ')], 'td')).join('') + '</tbody></table>'
+    : '<table><thead>' + tr(['#', 'Team', 'P', 'W', 'L', '+/−', 'Pts'], 'th') + '</thead><tbody>' + standings(t).map((r, i) => tr([i + 1, withPlayers(r.team), r.p, r.w, r.l + r.t, r.diff, r.pts], 'td')).join('') + '</tbody></table>'
+  const rec = playerRecords(t).filter((r) => r.w + r.l + r.t > 0)
+  const players = rec.length ? '<table><thead>' + tr(['Player', 'W–L', '+/−'], 'th') + '</thead><tbody>' + rec.map((r) => tr([r.name, r.w + '–' + r.l, r.diff], 'td')).join('') + '</tbody></table>' : ''
+  const html = `<!doctype html><html><head>${reportHead(t.name)}<style>
+      ${reportStyles('A4 portrait')}
+      table{font-size:12px;margin-bottom:14px}
+      th,td{text-align:left}
+      h3{margin:14px 0 6px}
+    </style></head><body>
+    ${reportHeader({ title: t.name, subtitle: 'Game plan and results', metaLines: [longDate(new Date((t.date || todayIso()) + 'T12:00:00')), t.teams.length + ' teams · ' + t.minutes + ' min per game'] })}
+    <h3>Schedule</h3>
+    <table><thead>${tr(head, 'th')}</thead><tbody>${sched}</tbody></table>
+    <h3>${t.format === 'knockout' ? 'Ranking' : 'Table'}</h3>
+    ${table}
+    ${players ? '<h3>Players</h3>' + players : ''}
+    ${reportFooter()}
+    </body></html>`
+  openReportWindow(html, 'tournament.html')
 }
