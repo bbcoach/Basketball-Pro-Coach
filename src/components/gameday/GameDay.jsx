@@ -5,7 +5,7 @@ import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
 import { useLandscape } from '../../lib/useLandscape'
 import { useWakeLock } from '../../lib/useWakeLock'
-import { finishMatch, freshTournament, isFinished, playable, roundName, teamName, teamPlayers, timeFor } from '../../lib/tournament'
+import { finishMatch, freshTournament, isFinished, matchLabel, needsWinner, playable, teamName, teamPlayers, timeFor } from '../../lib/tournament'
 import { ScoreSurface } from './ScoreSurface'
 import QuickScore from './QuickScore'
 import Setup from './Setup'
@@ -85,7 +85,7 @@ function MatchScreen({ T, setT, id, onDone }) {
     if (lost) askConfirm({ title: 'Change a result', message: lost + ' later game' + (lost > 1 ? 's' : '') + ' depend on this one and will be played again.', confirmLabel: 'Save anyway', onConfirm: apply })
     else apply()
   }
-  const finish = () => { if (m.sa === m.sb && T.format === 'knockout') setTie(true); else commit(undefined) }
+  const finish = () => { if (m.sa === m.sb && needsWinner(T, m)) setTie(true); else commit(undefined) }
 
   return (
     <>
@@ -148,7 +148,7 @@ export default function GameDay() {
     : view === 'quick' ? 'Quick score'
       : view === 'setup' ? 'New tournament'
         : view === 'tour' && T ? T.name
-          : m ? 'Game ' + gameNo + ' · ' + roundName(T, m.round) + (T.courts > 1 ? ' · Court ' + m.court : '') + (time ? ' · ' + time : '') + (m.done ? ' · finished' : '') : ''
+          : m ? 'Game ' + gameNo + ' · ' + matchLabel(T, m) + (T.courts > 1 ? ' · Court ' + m.court : '') + (time ? ' · ' + time : '') + (m.done ? ' · finished' : '') : ''
 
   const scoreView = view === 'quick' || view === 'match'
   const wide = landscape && scoreView

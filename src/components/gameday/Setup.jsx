@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ACCENT } from '../../state/config'
-import { SIZES, FORMATS, teamPlan, drawTeams, buildMatches } from '../../lib/tournament'
+import { SIZES, FORMATS, teamPlan, drawTeams, buildMatches, regroup, maxGroups, groupLetter, groupProblem } from '../../lib/tournament'
 import { card, cap, h2, chip, bigBtn, input } from './ui'
 
 // Setting a tournament up: who is here, how big the teams are, how it is played,
@@ -45,7 +45,13 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
     setGuestIn((v) => (v ? v + ', ' : '') + t.trim().split(/\r?\n+/).join(', '))
   }
   const removeGuest = (id) => { setPeople(guests.filter((g) => g.id !== id)); patch({ sel: sel.filter((x) => x !== id) }, true) }
-  const draw = () => { setPick(null); setT((t) => ({ ...t, pool: chosen.map((c) => ({ id: c.id, name: c.name })), teams: drawTeams(chosen, t.size) })) }
+  const draw = () => { setPick(null); setT((t) => ({ ...t, pool: chosen.map((c) => ({ id: c.id, name: c.name })), teams: drawTeams(chosen, t.size, Math.random, t.format === 'groups' ? t.groups : 0) })) }
+  const setFormat = (format) => setT((t) => ({ ...t, format, teams: format === 'groups' ? regroup(t.teams, t.groups) : t.teams }))
+  const setGroups = (groups) => setT((t) => ({ ...t, groups, teams: regroup(t.teams, groups) }))
+  // a team into the next group, to even the groups out by hand
+  const moveTeam = (id) => setT((t) => ({ ...t, teams: t.teams.map((x) => (x.id === id ? { ...x, group: ((x.group || 0) + 1) % t.groups } : x)) }))
+  const groupsMax = maxGroups(plan.teams)
+  const problem = T.format === 'groups' ? (plan.teams < 6 ? 'Groups need at least 6 teams (3 in each group).' : drawn ? groupProblem(T) : null) : null
   const rename = (id, name) => setT((t) => ({ ...t, teams: t.teams.map((x) => (x.id === id ? { ...x, name: name.slice(0, 18) } : x)) }))
   const swap = (tid, pid) => {
     if (!pick) { setPick({ tid, pid }); return }
@@ -130,8 +136,26 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
         </div>
         <div style={cap}>Format</div>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0 12px' }}>
-          {FORMATS.map(([id, label]) => <div key={id} onClick={() => patch({ format: id })} style={chip(T.format === id, { flex: 1 })}>{label}</div>)}
+          {FORMATS.map(([id, label]) => <div key={id} onClick={() => setFormat(id)} style={chip(T.format === id, { flex: 1, padding: '0 6px', fontSize: 13 })}>{label}</div>)}
         </div>
+        {T.format === 'groups' && (
+          <>
+            <div style={cap}>Groups</div>
+            <div style={{ display: 'flex', gap: 6, margin: '6px 0 4px' }}>
+              {[2, 3, 4].map((n) => <div key={n} onClick={n <= groupsMax ? () => setGroups(n) : undefined} style={chip(T.groups === n, { flex: 1, opacity: n <= groupsMax ? 1 : 0.35 })}>{n}</div>)}
+            </div>
+            <div style={{ fontSize: 12.5, color: problem ? '#e0806f' : 'rgba(255,255,255,.6)', marginBottom: 12 }}>
+              {problem || 'Everyone plays everyone in their group, then the best two of each group go into the knockout.'}
+            </div>
+          </>
+        )}
+        {T.format !== 'roundrobin' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <div style={{ ...cap, flex: 1 }}>Game for 3rd place</div>
+            <div onClick={() => patch({ third: false })} style={chip(!T.third, { minHeight: 34, padding: '0 14px' })}>No</div>
+            <div onClick={() => patch({ third: true })} style={chip(!!T.third, { minHeight: 34, padding: '0 14px' })}>Yes</div>
+          </div>
+        )}
         <div style={cap}>Courts</div>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0 12px' }}>
           {[1, 2, 3, 4].map((n) => <div key={n} onClick={() => patch({ courts: n })} style={chip(T.courts === n, { flex: 1 })}>{n}</div>)}
@@ -157,7 +181,8 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {T.teams.map((tm) => (
                 <div key={tm.id} style={{ borderRadius: 14, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.07)', padding: 10 }}>
-                  <input value={tm.name} onChange={(e) => rename(tm.id, e.target.value)} aria-label={'Name of ' + tm.name} style={{ ...input, height: 32, width: '100%', fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 17, textTransform: 'uppercase', color: ACCENT, background: 'transparent', border: 'none', padding: 0, marginBottom: 6 }} />
+                  {T.format === 'groups' && <div onClick={() => moveTeam(tm.id)} role="button" aria-label={'Move ' + tm.name + ' to the next group'} style={chip(false, { float: 'right', minHeight: 28, padding: '0 10px', fontSize: 12, marginTop: 2 })}>Group {groupLetter(tm.group || 0)} ⇄</div>}
+                  <input value={tm.name} onChange={(e) => rename(tm.id, e.target.value)} aria-label={'Name of ' + tm.name} style={{ ...input, height: 32, width: T.format === 'groups' ? 'calc(100% - 96px)' : '100%', fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 17, textTransform: 'uppercase', color: ACCENT, background: 'transparent', border: 'none', padding: 0, marginBottom: 6 }} />
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {tm.players.map((pid) => <div key={pid} onClick={() => swap(tm.id, pid)} style={chip(pick && pick.pid === pid)}>{nameOf(pid)}</div>)}
                   </div>
@@ -168,8 +193,9 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
         )}
       </div>
 
-      <div onClick={drawn ? create : undefined} style={bigBtn(drawn)}>{T.format === 'knockout' ? 'Create bracket' : 'Create schedule'}</div>
+      <div onClick={drawn && !problem ? create : undefined} style={bigBtn(drawn && !problem)}>{T.format === 'knockout' ? 'Create bracket' : 'Create schedule'}</div>
       {!drawn && <div style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,.4)', marginTop: -4 }}>Draw the teams first.</div>}
+      {drawn && problem && <div style={{ textAlign: 'center', fontSize: 12, color: '#e0806f', marginTop: -4 }}>{problem}</div>}
     </div>
   )
 }
