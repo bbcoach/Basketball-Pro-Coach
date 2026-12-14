@@ -5,14 +5,14 @@ import { card, cap, h2, chip, bigBtn, input } from './ui'
 
 // Setting a tournament up: who is here, how big the teams are, how it is played,
 // then the draw (which can be done again, and corrected by swapping players).
-export default function Setup({ T, setT, roster, others, onCreated }) {
+export default function Setup({ T, setT, roster, others, people, setPeople, onCreated }) {
   const [guestIn, setGuestIn] = useState('')
   const [pick, setPick] = useState(null) // a player picked in the teams below, to swap with another
   const [showOthers, setShowOthers] = useState(false)
 
   const cands = roster.map((p) => ({ id: p.id, name: p.name, num: p.num }))
   const sel = T.sel || cands.map((c) => c.id)
-  const guests = T.guests || []
+  const guests = people // players added by name, kept for the next tournament
   const otherPlayers = others.flatMap((tm) => tm.roster.map((p) => ({ id: p.id, name: p.name, team: tm.name })))
   const all = cands.concat(guests, otherPlayers)
   const chosen = all.filter((c) => sel.includes(c.id))
@@ -22,14 +22,29 @@ export default function Setup({ T, setT, roster, others, onCreated }) {
   // changing who plays or how big the teams are makes the draw stale
   const patch = (p, stale) => setT((t) => ({ ...t, ...p, ...(stale ? { teams: [] } : null) }))
   const toggle = (id) => patch({ sel: sel.includes(id) ? sel.filter((x) => x !== id) : sel.concat([id]) }, true)
-  const addGuest = () => {
-    const name = guestIn.trim()
-    if (!name) return
-    const g = { id: 'g' + Date.now(), name }
-    patch({ guests: guests.concat([g]), sel: sel.concat([g.id]) }, true)
+  // one or many names at once ("Max, Tom, Jonas" or one per line); a name that is already there gets a number
+  const addGuests = () => {
+    const taken = new Set(all.map((c) => c.name.toLowerCase()))
+    const fresh = []
+    guestIn.split(/[,;\n]+/).map((n) => n.trim().slice(0, 20)).filter(Boolean).map((n) => n[0].toUpperCase() + n.slice(1)).forEach((n, i) => {
+      let name = n
+      for (let k = 2; taken.has(name.toLowerCase()); k++) name = n + ' ' + k
+      taken.add(name.toLowerCase())
+      fresh.push({ id: 'g' + Date.now().toString(36) + i, name })
+    })
+    if (!fresh.length) return
+    setPeople(guests.concat(fresh))
+    patch({ sel: sel.concat(fresh.map((g) => g.id)) }, true)
     setGuestIn('')
   }
-  const removeGuest = (id) => patch({ guests: guests.filter((g) => g.id !== id), sel: sel.filter((x) => x !== id) }, true)
+  // a pasted list (one name per line) must not run together in a one-line field
+  const pasteNames = (e) => {
+    const t = e.clipboardData.getData('text')
+    if (!/[\r\n]/.test(t)) return
+    e.preventDefault()
+    setGuestIn((v) => (v ? v + ', ' : '') + t.trim().split(/\r?\n+/).join(', '))
+  }
+  const removeGuest = (id) => { setPeople(guests.filter((g) => g.id !== id)); patch({ sel: sel.filter((x) => x !== id) }, true) }
   const draw = () => { setPick(null); setT((t) => ({ ...t, pool: chosen.map((c) => ({ id: c.id, name: c.name })), teams: drawTeams(chosen, t.size) })) }
   const rename = (id, name) => setT((t) => ({ ...t, teams: t.teams.map((x) => (x.id === id ? { ...x, name: name.slice(0, 18) } : x)) }))
   const swap = (tid, pid) => {
@@ -67,9 +82,12 @@ export default function Setup({ T, setT, roster, others, onCreated }) {
           <div onClick={() => patch({ sel: cands.map((c) => c.id).concat(guests.map((g) => g.id)) }, true)} style={chip(false, { minHeight: 28, padding: '0 9px', fontSize: 11.5 })}>All</div>
           <div onClick={() => patch({ sel: [] }, true)} style={chip(false, { minHeight: 28, padding: '0 9px', fontSize: 11.5 })}>None</div>
         </div>
-        {cands.length === 0 && guests.length === 0 && <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.5)', marginBottom: 8 }}>No roster yet — add the players who are here as guests below.</div>}
+        {cands.length > 0 && <div style={{ ...cap, marginBottom: 6 }}>Your squad</div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {cands.map((c) => <div key={c.id} onClick={() => toggle(c.id)} role="checkbox" aria-checked={sel.includes(c.id)} style={chip(sel.includes(c.id))}>{c.name}</div>)}
+        </div>
+        {guests.length > 0 && <div style={{ ...cap, margin: (cands.length ? '12px' : '0') + ' 0 6px' }}>Added by name</div>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {guests.map((g) => (
             <div key={g.id} role="checkbox" aria-checked={sel.includes(g.id)} style={chip(sel.includes(g.id), { paddingRight: 6 })}>
               <span onClick={() => toggle(g.id)}>{g.name}</span>
@@ -77,10 +95,12 @@ export default function Setup({ T, setT, roster, others, onCreated }) {
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <input value={guestIn} onChange={(e) => setGuestIn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addGuest() }} placeholder="Add a guest or a player from elsewhere" maxLength={20} style={{ ...input, flex: 1 }} />
-          <div onClick={addGuest} style={chip(false, { height: 40 })}>Add</div>
+        <div style={{ ...cap, margin: '12px 0 6px' }}>{cands.length ? 'Someone not in the squad?' : 'Who is here? Just type the names.'}</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input value={guestIn} onChange={(e) => setGuestIn(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addGuests() }} onPaste={pasteNames} placeholder="Names, separated by commas" aria-label="Add players by name" style={{ ...input, flex: 1 }} />
+          <div onClick={addGuests} role="button" style={chip(false, { height: 40 })}>Add</div>
         </div>
+        <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.4)', marginTop: 6 }}>Added players stay in the list for the next tournament. Tap ✕ to remove one. Tap “None” above to play with added players only.</div>
         {others.length > 0 && (
           <div style={{ marginTop: 10 }}>
             <div onClick={() => setShowOthers((v) => !v)} style={{ fontSize: 12.5, fontWeight: 700, color: ACCENT, cursor: 'pointer' }}>{showOthers ? '▾' : '▸'} Players of your other teams</div>

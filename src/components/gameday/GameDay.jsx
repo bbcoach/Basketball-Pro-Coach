@@ -19,6 +19,15 @@ import { card, cap, h2 } from './ui'
 //   tour       the schedule, the table or bracket, the results
 //   match      one game of the tournament: counters and clock, then "Finish"
 const KEY = 'tb.tournament.v1'
+const PEOPLE_KEY = 'tb.gdpeople.v1' // players added by name (not in any squad); they stay for the next tournament
+
+function loadPeople() {
+  try {
+    const l = JSON.parse(localStorage.getItem(PEOPLE_KEY))
+    if (Array.isArray(l)) return l.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string')
+  } catch { /* none saved */ }
+  return []
+}
 
 function loadT() {
   try {
@@ -103,6 +112,10 @@ export default function GameDay() {
   const { state, closeGameDay, askConfirm } = useApp()
   const landscape = useLandscape()
   const [T, setTRaw] = useState(loadT)
+  const [people, setPeople] = useState(loadPeople)
+  useEffect(() => {
+    try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)) } catch { /* ignore quota errors */ }
+  }, [people])
   const [view, setView] = useState('hub')
   const [matchId, setMatchId] = useState(null)
   useWakeLock(view === 'quick' || view === 'match')
@@ -167,7 +180,7 @@ export default function GameDay() {
         </div>
       )
     } else if (view === 'setup') {
-      inner = <Setup T={T || freshTournament()} setT={setT} roster={state.roster} others={state.teams.filter((x) => x.id !== state.activeTeamId)} onCreated={() => setView('tour')} />
+      inner = <Setup T={T || freshTournament()} setT={setT} people={people} setPeople={setPeople} roster={state.roster} others={state.teams.filter((x) => x.id !== state.activeTeamId)} onCreated={() => setView('tour')} />
     } else if (view === 'tour' && T) {
       inner = <Tournament T={T} onOpen={open} onRestart={restart} onNew={newTournament} />
     }
