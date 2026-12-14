@@ -28,7 +28,7 @@ function CardIcon({ glyph }) {
 }
 
 export default function Home() {
-  const { state, toggleBoardMenu, startNewPlay, toggleLoad, openPlayFromHome, removePlay, openStats, openPractice, openAttend, openTeams, openSchedule, openScoreboard, openInfo, openBackup, openSync, askConfirm, goToSession, goToGame, runPlanCmd, sharePlay, openImport } = useApp()
+  const { state, toggleBoardMenu, startNewPlay, toggleLoad, openPlayFromHome, removePlay, openStats, openPractice, openAttend, openTeams, openSchedule, openGameDay, openInfo, openBackup, openSync, askConfirm, goToSession, goToGame, runPlanCmd, sharePlay, openImport } = useApp()
   const { plays, boardMenu, loadOpen, roster, sessions, drills, plans, games, events, teams, activeTeamId } = state
   const activeTeam = teams.find((t) => t.id === activeTeamId)
 
@@ -241,11 +241,11 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="home-card" onClick={openScoreboard} style={{ ...cardStyle, marginTop: 10 }}>
+        <div className="home-card" onClick={openGameDay} style={{ ...cardStyle, marginTop: 10 }}>
           <CardIcon glyph="⚑" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.2px' }}>Scoreboard</div>
-            <div style={{ fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,.5)' }}>Quick score for training games</div>
+            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.2px' }}>Game Day</div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,.5)' }}>Quick score, teams and tournaments</div>
           </div>
         </div>
 
