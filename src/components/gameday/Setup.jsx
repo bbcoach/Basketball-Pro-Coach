@@ -5,7 +5,7 @@ import { card, cap, h2, chip, bigBtn, input } from './ui'
 
 // Setting a tournament up: who is here, how big the teams are, how it is played,
 // then the draw (which can be done again, and corrected by swapping players).
-export default function Setup({ T, setT, roster, others, people, setPeople, onCreated }) {
+export default function Setup({ T, setT, roster, others, people, setPeople, onCreated, wide }) {
   const [guestIn, setGuestIn] = useState('')
   const [pick, setPick] = useState(null) // a player picked in the teams below, to swap with another
   const [showOthers, setShowOthers] = useState(false)
@@ -80,8 +80,9 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 14px 24px' }}>
-      <div style={card}>
+    <div style={{ display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: 12, alignItems: 'start', padding: wide ? '0 18px 24px' : '0 14px 24px' }}>
+      {/* on a wide screen the squad stays in view on the left while the rest is set up on the right */}
+      <div style={{ ...card, ...(wide ? { position: 'sticky', top: 0 } : null) }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
           <div style={h2}>Who is here?</div>
           <div style={{ flex: 1, ...cap, textAlign: 'right' }}>{chosen.length} player{chosen.length === 1 ? '' : 's'}</div>
@@ -123,6 +124,7 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
         )}
       </div>
 
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
       <div style={card}>
         <div style={{ ...h2, marginBottom: 10 }}>How is it played?</div>
         <div style={cap}>Players per team</div>
@@ -196,6 +198,7 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
       <div onClick={drawn && !problem ? create : undefined} style={bigBtn(drawn && !problem)}>{T.format === 'knockout' ? 'Create bracket' : 'Create schedule'}</div>
       {!drawn && <div style={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,.4)', marginTop: -4 }}>Draw the teams first.</div>}
       {drawn && problem && <div style={{ textAlign: 'center', fontSize: 12, color: '#e0806f', marginTop: -4 }}>{problem}</div>}
+      </div>
     </div>
   )
 }
