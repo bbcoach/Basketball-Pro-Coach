@@ -3,7 +3,7 @@ import { useApp } from '../../state/store'
 import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
 import { exportTournamentPdf } from '../../lib/reports'
-import { isFinished, nextMatch, playable, playerRecords, ranking, roundName, shareText, standings, teamName, teamPlayers, timeFor, winnerOf } from '../../lib/tournament'
+import { groupLetter, isFinished, matchLabel, nextMatch, placeLabel, playable, playerRecords, ranking, shareText, standings, teamName, teamPlayers, timeFor, winnerOf } from '../../lib/tournament'
 import { card, cap, h2, chip, bigBtn } from './ui'
 
 const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
@@ -21,11 +21,7 @@ function Side({ T, id, label, win, align }) {
 function MatchRow({ T, m, next, onOpen, time }) {
   const ready = !!(m.a && m.b)
   const w = winnerOf(T, m)
-  const feeder = (side) => {
-    const id = m.from && m.from[side === 'a' ? 0 : 1]
-    const n = playable(T).findIndex((x) => x.id === id)
-    return n >= 0 ? 'Winner of game ' + (n + 1) : '—'
-  }
+  const feeder = (side) => placeLabel(T, m, side)
   const live = !m.done && (m.sa > 0 || m.sb > 0 || (m.clock && m.clock.endAt))
   return (
     <div
@@ -39,8 +35,11 @@ function MatchRow({ T, m, next, onOpen, time }) {
         </div>
       )}
       <Side T={T} id={m.a} label={feeder('a')} win={m.done && w === m.a} align="left" />
-      <div style={{ flex: 'none', minWidth: 62, textAlign: 'center', fontFamily: COND, fontWeight: 800, fontSize: m.done || live ? 24 : 15, color: m.done ? '#fff' : live ? ACCENT : 'rgba(255,255,255,.4)', fontVariantNumeric: 'tabular-nums' }}>
-        {m.done || live ? m.sa + ' : ' + m.sb : next ? 'NEXT' : 'vs'}
+      <div style={{ flex: 'none', minWidth: 62, textAlign: 'center' }}>
+        <div style={{ fontFamily: COND, fontWeight: 800, fontSize: m.done || live ? 24 : 15, color: m.done ? '#fff' : live ? ACCENT : 'rgba(255,255,255,.4)', fontVariantNumeric: 'tabular-nums' }}>
+          {m.done || live ? m.sa + ' : ' + m.sb : next ? 'NEXT' : 'vs'}
+        </div>
+        {m.stage === 'group' && <div style={{ ...cap, fontSize: 9.5, marginTop: 1 }}>Group {groupLetter(m.group)}</div>}
       </div>
       <Side T={T} id={m.b} label={feeder('b')} win={m.done && w === m.b} align="right" />
     </div>
@@ -51,17 +50,18 @@ function Schedule({ T, onOpen }) {
   const list = playable(T)
   const slots = [...new Set(list.map((m) => m.slot))].sort((a, b) => a - b)
   const nx = nextMatch(T)
-  let lastRound = null
+  let lastLabel = null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       {slots.map((s) => {
         const ms = list.filter((m) => m.slot === s)
         const time = timeFor(T, s)
-        const head = ms[0].round !== lastRound
-        lastRound = ms[0].round
+        const label = matchLabel(T, ms[0])
+        const head = label !== lastLabel
+        lastLabel = label
         return (
           <div key={s} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {head && <div style={{ ...cap, color: ACCENT, padding: '10px 4px 0' }}>{roundName(T, ms[0].round)}</div>}
+            {head && <div style={{ ...cap, color: ACCENT, padding: '10px 4px 0' }}>{label}</div>}
             {ms.map((m) => <MatchRow key={m.id} T={T} m={m} time={time} next={nx && nx.id === m.id} onOpen={onOpen} />)}
           </div>
         )
@@ -70,19 +70,21 @@ function Schedule({ T, onOpen }) {
   )
 }
 
-function Table({ T }) {
-  const rows = standings(T)
+function Table({ T, g, title }) {
+  const rows = standings(T, g)
+  const cut = g != null ? 2 : 0 // the places that go on to the knockout
   const th = { ...cap, textAlign: 'center', width: 34, flex: 'none' }
   const td = { textAlign: 'center', width: 34, flex: 'none', fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,.85)', fontVariantNumeric: 'tabular-nums' }
   return (
     <div style={card}>
+      {title && <div style={{ ...h2, marginBottom: 6 }}>{title}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 4px 8px' }}>
         <div style={{ ...cap, width: 18 }}>#</div><div style={{ ...cap, flex: 1 }}>Team</div>
         <div style={th}>P</div><div style={th}>W</div><div style={th}>L</div><div style={{ ...th, width: 42 }}>+/−</div><div style={th}>Pts</div>
       </div>
       {rows.map((r, i) => (
         <div key={r.team} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '9px 4px', borderTop: '1px solid rgba(255,255,255,.06)' }}>
-          <div style={{ width: 18, fontWeight: 800, color: i === 0 ? ACCENT : 'rgba(255,255,255,.5)' }}>{i + 1}</div>
+          <div style={{ width: 18, fontWeight: 800, color: i < Math.max(cut, 1) ? ACCENT : 'rgba(255,255,255,.5)' }}>{i + 1}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{teamName(T, r.team)}</div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{teamPlayers(T, r.team).join(' · ')}</div>
@@ -91,38 +93,43 @@ function Table({ T }) {
           <div style={{ ...td, width: 42 }}>{r.diff > 0 ? '+' + r.diff : r.diff}</div><div style={{ ...td, color: '#fff', fontWeight: 800 }}>{r.pts}</div>
         </div>
       ))}
-      <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', padding: '8px 4px 0' }}>2 points for a win, 1 for a draw; then point difference, then points scored.</div>
+      <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', padding: '8px 4px 0' }}>{cut ? 'The top two go on. ' : ''}2 points for a win, 1 for a draw; then point difference, then points scored.</div>
     </div>
   )
 }
 
 function Bracket({ T, onOpen }) {
-  const rounds = [...new Set(T.matches.map((m) => m.round))].sort((a, b) => a - b)
+  const all = T.matches.filter((m) => m.stage !== 'group')
+  const rounds = [...new Set(all.map((m) => m.round))].sort((a, b) => a - b)
   const nx = nextMatch(T)
   return (
     <div style={{ overflowX: 'auto', paddingBottom: 6 }} className="scrollx">
       <div style={{ display: 'flex', gap: 12, minWidth: 'min-content' }}>
         {rounds.map((r) => (
           <div key={r} style={{ display: 'flex', flexDirection: 'column', width: 164, flex: 'none' }}>
-            <div style={{ ...cap, color: ACCENT, padding: '0 2px 8px' }}>{roundName(T, r)}</div>
+            <div style={{ ...cap, color: ACCENT, padding: '0 2px 8px' }}>{matchLabel(T, all.find((m) => m.round === r && !m.third) || all.find((m) => m.round === r))}</div>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 10 }}>
-              {T.matches.filter((m) => m.round === r).map((m) => {
+              {all.filter((m) => m.round === r).map((m) => {
                 const w = winnerOf(T, m)
                 const ready = !m.bye && m.a && m.b
-                const row = (id, score, mine) => (
+                const empty = (side) => (m.from || (m.src && m.src[side]) ? placeLabel(T, m, side) : m.bye ? 'bye' : '—')
+                const row = (id, score, side) => (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 9px', background: m.done && w === id ? 'rgba(232,177,60,.14)' : 'transparent' }}>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: m.done && w === id ? 800 : 600, color: id ? (m.done && w === id ? ACCENT : '#fff') : 'rgba(255,255,255,.3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{id ? teamName(T, id) : m.bye && mine ? 'bye' : '—'}</div>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: m.done && w === id ? 800 : 600, color: id ? (m.done && w === id ? ACCENT : '#fff') : 'rgba(255,255,255,.3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{id ? teamName(T, id) : empty(side)}</div>
                     {m.done && !m.bye && <div style={{ fontFamily: COND, fontWeight: 800, fontSize: 17, color: '#fff' }}>{score}</div>}
                   </div>
                 )
                 return (
+                  <div key={m.id}>
+                  {m.third && <div style={{ ...cap, padding: '0 2px 4px' }}>Game for 3rd place</div>}
                   <div
-                    key={m.id} onClick={ready ? () => onOpen(m.id) : undefined} role={ready ? 'button' : undefined}
+                    onClick={ready ? () => onOpen(m.id) : undefined} role={ready ? 'button' : undefined}
                     style={{ borderRadius: 14, overflow: 'hidden', background: 'rgba(255,255,255,.04)', border: '1px solid ' + (nx && nx.id === m.id ? ACCENT : 'rgba(255,255,255,.08)'), cursor: ready ? 'pointer' : 'default', opacity: m.bye ? 0.55 : 1 }}
                   >
-                    {row(m.a, m.sa, true)}
+                    {row(m.a, m.sa, 'a')}
                     <div style={{ height: 1, background: 'rgba(255,255,255,.07)' }} />
-                    {row(m.b, m.sb, false)}
+                    {row(m.b, m.sb, 'b')}
+                  </div>
                   </div>
                 )
               })}
@@ -152,14 +159,14 @@ function Results({ T, onRestart, onNew }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {champ && (
         <div style={{ ...card, textAlign: 'center', border: '1px solid ' + ACCENT, background: 'rgba(232,177,60,.08)' }}>
-          <div style={{ ...cap, color: ACCENT }}>{T.format === 'knockout' ? 'Champions' : 'Table leaders'}</div>
+          <div style={{ ...cap, color: ACCENT }}>{T.format === 'roundrobin' ? 'Table leaders' : 'Champions'}</div>
           <div style={{ fontFamily: COND, fontStyle: 'italic', fontWeight: 800, fontSize: 32, color: '#fff', textTransform: 'uppercase', lineHeight: 1.1, margin: '4px 0' }}>{teamName(T, champ)}</div>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,.7)', fontWeight: 600 }}>{teamPlayers(T, champ).join(' · ')}</div>
         </div>
       )}
       {!done && <div style={{ ...card, fontSize: 13, color: 'rgba(255,255,255,.6)' }}>The final result appears when every game has been played. Here is how it stands:</div>}
       <div style={card}>
-        <div style={{ ...h2, marginBottom: 8 }}>{T.format === 'knockout' ? 'Ranking' : 'Table'}</div>
+        <div style={{ ...h2, marginBottom: 8 }}>{T.format === 'roundrobin' ? 'Table' : 'Ranking'}</div>
         {rank.map((g) => (
           <div key={g.place} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 0', borderTop: '1px solid rgba(255,255,255,.06)' }}>
             <div style={{ width: 34, fontWeight: 800, color: g.place === 1 ? ACCENT : 'rgba(255,255,255,.6)' }}>{placeWord(g.place)}</div>
@@ -202,18 +209,19 @@ function Results({ T, onRestart, onNew }) {
 export default function Tournament({ T, onOpen, onRestart, onNew }) {
   const [tab, setTab] = useState('schedule')
   const ko = T.format === 'knockout'
+  const grp = T.format === 'groups'
   const list = playable(T)
   const played = list.filter((m) => m.done).length
   const nx = nextMatch(T)
   const finished = isFinished(T)
-  const tabs = [['schedule', 'Schedule'], ['table', ko ? 'Bracket' : 'Table'], ['results', 'Results']]
+  const tabs = [['schedule', 'Schedule'], ['table', ko ? 'Bracket' : grp ? 'Groups' : 'Table'], ['results', 'Results']]
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 14px 24px' }}>
       <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{T.name}</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 2 }}>
-            {T.teams.length} teams of {T.size}{T.pool.length % T.teams.length ? '+' : ''} · {ko ? 'knockout' : 'round robin'} · {played} of {list.length} games played
+            {T.teams.length} teams of {T.size}{T.pool.length % T.teams.length ? '+' : ''} · {ko ? 'knockout' : grp ? T.groups + ' groups + final' : 'round robin'} · {played} of {list.length} games played
           </div>
         </div>
         {nx && <div onClick={() => onOpen(nx.id)} style={bigBtn(true, { minHeight: 42, padding: '0 14px', fontSize: 14 })}>▶ Next game</div>}
@@ -223,7 +231,13 @@ export default function Tournament({ T, onOpen, onRestart, onNew }) {
         {tabs.map(([id, label]) => <div key={id} onClick={() => setTab(id)} style={chip(tab === id, { flex: 1 })}>{label}</div>)}
       </div>
       {tab === 'schedule' && <Schedule T={T} onOpen={onOpen} />}
-      {tab === 'table' && (ko ? <Bracket T={T} onOpen={onOpen} /> : <Table T={T} />)}
+      {tab === 'table' && (ko ? <Bracket T={T} onOpen={onOpen} /> : grp ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {Array.from({ length: T.groups }, (_, g) => <Table key={g} T={T} g={g} title={'Group ' + groupLetter(g)} />)}
+          <div style={{ ...cap, color: ACCENT, padding: '6px 2px 0' }}>Knockout</div>
+          <Bracket T={T} onOpen={onOpen} />
+        </div>
+      ) : <Table T={T} />)}
       {tab === 'results' && <Results T={T} onRestart={onRestart} onNew={onNew} />}
     </div>
   )

@@ -5,7 +5,7 @@ import { ACCENT } from '../state/config'
 import { playStepSvgs } from './playSvg'
 import { HALF, FULL } from './board-geometry'
 import { todayIso } from './dates'
-import { playable, playerRecords, ranking, roundName, standings, teamName, teamPlayers, timeFor } from './tournament'
+import { groupLetter, matchLabel, playable, playerRecords, ranking, standings, teamName, teamPlayers, timeFor } from './tournament'
 
 const longDate = (d) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -517,13 +517,15 @@ export function exportTournamentPdf(t) {
   const showTime = !!t.start
   const head = (showTime ? ['Time'] : []).concat(t.courts > 1 ? ['Court'] : [], ['Round', 'Game', 'Result'])
   const sched = matches.map((m) => tr((showTime ? [timeFor(t, m.slot)] : []).concat(t.courts > 1 ? [m.court] : [], [
-    roundName(t, m.round), (m.a ? name(m.a) : 'TBD') + ' – ' + (m.b ? name(m.b) : 'TBD'), m.done ? m.sa + ' : ' + m.sb : '',
+    matchLabel(t, m) + (m.stage === 'group' ? ' · Group ' + groupLetter(m.group) : ''), (m.a ? name(m.a) : 'TBD') + ' – ' + (m.b ? name(m.b) : 'TBD'), m.done ? m.sa + ' : ' + m.sb : '',
   ]), 'td')).join('')
   const rank = ranking(t)
   const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
-  const table = t.format === 'knockout'
-    ? '<table><thead>' + tr(['Place', 'Team'], 'th') + '</thead><tbody>' + rank.map((g) => tr([placeWord(g.place), g.teams.map(withPlayers).join(' / ')], 'td')).join('') + '</tbody></table>'
-    : '<table><thead>' + tr(['#', 'Team', 'P', 'W', 'L', '+/−', 'Pts'], 'th') + '</thead><tbody>' + standings(t).map((r, i) => tr([i + 1, withPlayers(r.team), r.p, r.w, r.l + r.t, r.diff, r.pts], 'td')).join('') + '</tbody></table>'
+  const tableOf = (rows) => '<table><thead>' + tr(['#', 'Team', 'P', 'W', 'L', '+/−', 'Pts'], 'th') + '</thead><tbody>' + rows.map((r, i) => tr([i + 1, withPlayers(r.team), r.p, r.w, r.l + r.t, r.diff, r.pts], 'td')).join('') + '</tbody></table>'
+  const rankTable = '<table><thead>' + tr(['Place', 'Team'], 'th') + '</thead><tbody>' + rank.map((g) => tr([placeWord(g.place), g.teams.map(withPlayers).join(' / ')], 'td')).join('') + '</tbody></table>'
+  const table = t.format === 'roundrobin' ? tableOf(standings(t))
+    : t.format === 'groups' ? Array.from({ length: t.groups }, (_, g) => '<h3>Group ' + groupLetter(g) + '</h3>' + tableOf(standings(t, g))).join('') + '<h3>Final ranking</h3>' + rankTable
+      : rankTable
   const rec = playerRecords(t).filter((r) => r.w + r.l + r.t > 0)
   const players = rec.length ? '<table><thead>' + tr(['Player', 'W–L', '+/−'], 'th') + '</thead><tbody>' + rec.map((r) => tr([r.name, r.w + '–' + r.l, r.diff], 'td')).join('') + '</tbody></table>' : ''
   const html = `<!doctype html><html><head>${reportHead(t.name)}<style>
@@ -535,7 +537,7 @@ export function exportTournamentPdf(t) {
     ${reportHeader({ title: t.name, subtitle: 'Game plan and results', metaLines: [longDate(new Date((t.date || todayIso()) + 'T12:00:00')), t.teams.length + ' teams · ' + t.minutes + ' min per game'] })}
     <h3>Schedule</h3>
     <table><thead>${tr(head, 'th')}</thead><tbody>${sched}</tbody></table>
-    <h3>${t.format === 'knockout' ? 'Ranking' : 'Table'}</h3>
+    <h3>${t.format === 'roundrobin' ? 'Table' : t.format === 'groups' ? 'Groups' : 'Ranking'}</h3>
     ${table}
     ${players ? '<h3>Players</h3>' + players : ''}
     ${reportFooter()}
