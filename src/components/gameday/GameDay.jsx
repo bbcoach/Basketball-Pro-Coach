@@ -157,13 +157,13 @@ export default function GameDay() {
   const body = (() => {
     if (view === 'quick') return <QuickScore />
     if (view === 'match' && T && m) return <MatchScreen T={T} setT={setT} id={matchId} onDone={() => setView('tour')} />
-    const maxW = { width: '100%', maxWidth: roomy ? 1180 : 560, margin: '0 auto' }
+    const maxW = { width: '100%', maxWidth: roomy && view !== 'hub' ? 1180 : 560, margin: '0 auto' }
     let inner = null
     if (view === 'hub') {
       const going = T && T.phase === 'play' && T.matches.length
       const done = going ? playable(T).filter((x) => x.done).length : 0
       inner = (
-        <div style={{ display: 'grid', gridTemplateColumns: roomy ? 'repeat(auto-fit, minmax(280px, 1fr))' : 'minmax(0, 1fr)', gap: 12, alignItems: 'stretch', padding: roomy ? '8px 18px 24px' : '4px 14px 24px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '4px 14px 24px' }}>
           <HubCard glyph="⚑" title="Quick score" text="Two teams, score and clock — nothing to set up" onClick={() => setView('quick')} />
           {going ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
