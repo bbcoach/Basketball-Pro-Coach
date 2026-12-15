@@ -10,7 +10,7 @@ import { ScoreSurface } from './ScoreSurface'
 import QuickScore from './QuickScore'
 import Setup from './Setup'
 import Tournament from './Tournament'
-import { card, cap, h2 } from './ui'
+import { h2 } from './ui'
 import { plural } from '../../lib/dates'
 
 // Game Day: everything for a training game or a small tournament in one place.
@@ -173,12 +173,6 @@ export default function GameDay() {
             <HubCard glyph="♛" title="Tournament" text={T && T.teams.length ? 'Continue the setup' : 'Random teams, bracket or round robin, schedule, results'} onClick={() => setView('setup')} />
           )}
           <HubCard glyph="▥" title="Game stats" text={state.roster.length ? plural(state.roster.length, 'player') + ' · ' + plural(state.games.length, 'game') + ' tracked' : 'Set up your roster, then track a game'} onClick={openStatsFromGameDay} />
-          <div style={{ ...card, marginTop: 4 }}>
-            <div style={cap}>Good to know</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,.65)', lineHeight: 1.55, marginTop: 6 }}>
-              Pick who is here, the app draws the teams, builds the bracket or the round robin with times and courts, keeps the score and the clock of every game and works out the table, the ranking and each player's record.
-            </div>
-          </div>
         </div>
       )
     } else if (view === 'setup') {
