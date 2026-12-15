@@ -79,7 +79,7 @@ function initialState() {
     teams: [], activeTeamId: null, teamsDetail: false, teamRemoveAsk: null,
 
     // stat tracker (roster is shared with attendance, scoped to the active team)
-    statsTab: 'games', roster: [], selPlayer: null, nameIn: '', numIn: '', editId: null, playerDetailId: null,
+    statsTab: 'games', statsFrom: null, roster: [], selPlayer: null, nameIn: '', numIn: '', editId: null, playerDetailId: null,
     games: [], activeGameId: null, resetAsk: false, importSheetOpen: false, twoTeamModalOpen: false,
 
     // coaches (scoped to the active team, tracked mainly for attendance/pay)
@@ -845,7 +845,9 @@ export function AppProvider({ children }) {
   // game, but Live tracking then has no players to tap. Send a first-time
   // coach straight to "Roster" instead, where the fix actually is.
   const openStats = () => set({ screen: 'stats', playing: false, statsTab: stateRef.current.roster.length ? 'games' : 'roster' })
-  const closeStats = () => set({ screen: 'home', activeGameId: null, statsTab: 'games' })
+  // the stat tracker also opens from Game Day, and "back" then goes back there
+  const openStatsFromGameDay = () => set({ screen: 'stats', statsFrom: 'gameday', playing: false, statsTab: stateRef.current.roster.length ? 'games' : 'roster' })
+  const closeStats = () => set({ screen: stateRef.current.statsFrom === 'gameday' ? 'gameday' : 'home', statsFrom: null, activeGameId: null, statsTab: 'games' })
   const openAttend = () => set({ screen: 'attend' })
   const closeAttend = () => set({ screen: 'home', openSession: null })
   const openPractice = () => set({ screen: 'practice' })
@@ -1466,7 +1468,7 @@ export function AppProvider({ children }) {
     closeShareCode, sharePlay, shareDrill, shareCurrentPlay,
     openImport, closeImport, setImportText, submitImport,
     enterFullScreen, exitFullScreen, setView3d, setCam3d, setPaths3d, setQuality3d, cyclePov,
-    openStats, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, closeTeams, openInfo, closeInfo,
+    openStats, openStatsFromGameDay, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, closeTeams, openInfo, closeInfo,
     openSchedule, closeSchedule, openGameDay, closeGameDay, goToSession, goToGame, openBackup, closeBackup, openSync, closeSync,
     askConfirm, closeConfirm, runConfirm, showToast,
     selectTeam, backToTeamsList, newTeam, renameTeam, askRemoveTeam, closeRemoveTeam, confirmRemoveTeam,

@@ -11,6 +11,7 @@ import QuickScore from './QuickScore'
 import Setup from './Setup'
 import Tournament from './Tournament'
 import { card, cap, h2 } from './ui'
+import { plural } from '../../lib/dates'
 
 // Game Day: everything for a training game or a small tournament in one place.
 //   hub        what to do: a quick score, or a tournament (teams, bracket, results)
@@ -109,7 +110,7 @@ function MatchScreen({ T, setT, id, onDone }) {
 }
 
 export default function GameDay() {
-  const { state, closeGameDay, askConfirm } = useApp()
+  const { state, closeGameDay, openStatsFromGameDay, askConfirm } = useApp()
   const landscape = useLandscape()
   const [T, setTRaw] = useState(loadT)
   const [people, setPeople] = useState(loadPeople)
@@ -144,7 +145,7 @@ export default function GameDay() {
   const m = view === 'match' && T ? T.matches.find((x) => x.id === matchId) : null
   const gameNo = m ? playable(T).findIndex((x) => x.id === m.id) + 1 : 0
   const time = m ? timeFor(T, m.slot) : ''
-  const line = view === 'hub' ? 'Quick score, teams, tournaments'
+  const line = view === 'hub' ? 'Quick score, tournaments, game stats'
     : view === 'quick' ? 'Quick score'
       : view === 'setup' ? 'New tournament'
         : view === 'tour' && T ? T.name
@@ -171,6 +172,7 @@ export default function GameDay() {
           ) : (
             <HubCard glyph="♛" title="Tournament" text={T && T.teams.length ? 'Continue the setup' : 'Random teams, bracket or round robin, schedule, results'} onClick={() => setView('setup')} />
           )}
+          <HubCard glyph="▥" title="Game stats" text={state.roster.length ? plural(state.roster.length, 'player') + ' · ' + plural(state.games.length, 'game') + ' tracked' : 'Set up your roster, then track a game'} onClick={openStatsFromGameDay} />
           <div style={{ ...card, marginTop: 4 }}>
             <div style={cap}>Good to know</div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,.65)', lineHeight: 1.55, marginTop: 6 }}>
