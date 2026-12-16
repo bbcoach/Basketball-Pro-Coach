@@ -3,7 +3,7 @@ import { useApp } from '../../state/store'
 import ScreenHeader from '../ScreenHeader'
 import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
-import { useLandscape } from '../../lib/useLandscape'
+import { useLandscape, useWide } from '../../lib/useLandscape'
 import { useWakeLock } from '../../lib/useWakeLock'
 import { finishMatch, freshTournament, isFinished, matchLabel, needsWinner, playable, teamName, teamPlayers, timeFor } from '../../lib/tournament'
 import { ScoreSurface } from './ScoreSurface'
@@ -112,6 +112,7 @@ function MatchScreen({ T, setT, id, onDone }) {
 export default function GameDay() {
   const { state, closeGameDay, openStatsFromGameDay, askConfirm } = useApp()
   const landscape = useLandscape()
+  const roomy = useWide()
   const [T, setTRaw] = useState(loadT)
   const [people, setPeople] = useState(loadPeople)
   useEffect(() => {
@@ -156,7 +157,7 @@ export default function GameDay() {
   const body = (() => {
     if (view === 'quick') return <QuickScore />
     if (view === 'match' && T && m) return <MatchScreen T={T} setT={setT} id={matchId} onDone={() => setView('tour')} />
-    const maxW = { width: '100%', maxWidth: 560, margin: '0 auto' }
+    const maxW = { width: '100%', maxWidth: roomy && view !== 'hub' ? 1180 : 560, margin: '0 auto' }
     let inner = null
     if (view === 'hub') {
       const going = T && T.phase === 'play' && T.matches.length
@@ -165,10 +166,10 @@ export default function GameDay() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '4px 14px 24px' }}>
           <HubCard glyph="⚑" title="Quick score" text="Two teams, score and clock — nothing to set up" onClick={() => setView('quick')} />
           {going ? (
-            <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
               <HubCard glyph="♛" title={T.name} text={isFinished(T) ? 'Finished — see the results' : done + ' of ' + playable(T).length + ' games played — continue'} onClick={() => setView('tour')} accent />
               <div onClick={newTournament} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: ACCENT, padding: 8, cursor: 'pointer' }}>Start a new tournament</div>
-            </>
+            </div>
           ) : (
             <HubCard glyph="♛" title="Tournament" text={T && T.teams.length ? 'Continue the setup' : 'Random teams, bracket or round robin, schedule, results'} onClick={() => setView('setup')} />
           )}
@@ -176,9 +177,9 @@ export default function GameDay() {
         </div>
       )
     } else if (view === 'setup') {
-      inner = <Setup T={T || freshTournament()} setT={setT} people={people} setPeople={setPeople} roster={state.roster} others={state.teams.filter((x) => x.id !== state.activeTeamId)} onCreated={() => setView('tour')} />
+      inner = <Setup wide={roomy} T={T || freshTournament()} setT={setT} people={people} setPeople={setPeople} roster={state.roster} others={state.teams.filter((x) => x.id !== state.activeTeamId)} onCreated={() => setView('tour')} />
     } else if (view === 'tour' && T) {
-      inner = <Tournament T={T} onOpen={open} onRestart={restart} onNew={newTournament} />
+      inner = <Tournament wide={roomy} T={T} onOpen={open} onRestart={restart} onNew={newTournament} />
     }
     return <div key={view} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}><div style={maxW}>{inner}</div></div>
   })()

@@ -206,7 +206,7 @@ function Results({ T, onRestart, onNew }) {
   )
 }
 
-export default function Tournament({ T, onOpen, onRestart, onNew }) {
+export default function Tournament({ T, onOpen, onRestart, onNew, wide }) {
   const [tab, setTab] = useState('schedule')
   const ko = T.format === 'knockout'
   const grp = T.format === 'groups'
@@ -215,9 +215,12 @@ export default function Tournament({ T, onOpen, onRestart, onNew }) {
   const nx = nextMatch(T)
   const finished = isFinished(T)
   const tabs = [['schedule', 'Schedule'], ['table', ko ? 'Bracket' : grp ? 'Groups' : 'Table'], ['results', 'Results']]
+  // wide: the schedule stays on the left, the tabs (table or bracket, results) are on the right
+  const shown = wide ? tabs.filter(([id]) => id !== 'schedule') : tabs
+  const cur = wide && tab === 'schedule' ? 'table' : tab
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '0 14px 24px' }}>
-      <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: 12, alignItems: 'start', padding: wide ? '0 18px 24px' : '0 14px 24px' }}>
+      <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, gridColumn: '1 / -1' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{T.name}</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 2 }}>
@@ -227,18 +230,21 @@ export default function Tournament({ T, onOpen, onRestart, onNew }) {
         {nx && <div onClick={() => onOpen(nx.id)} style={bigBtn(true, { minHeight: 42, padding: '0 14px', fontSize: 14 })}>▶ Next game</div>}
         {finished && <div style={{ ...cap, color: ACCENT }}>Finished</div>}
       </div>
+      {wide && <div style={{ minWidth: 0, gridColumn: 1, gridRow: 2 }}><Schedule T={T} onOpen={onOpen} /></div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, ...(wide ? { gridColumn: 2, gridRow: 2 } : null) }}>
       <div style={{ display: 'flex', gap: 6 }}>
-        {tabs.map(([id, label]) => <div key={id} onClick={() => setTab(id)} style={chip(tab === id, { flex: 1 })}>{label}</div>)}
+        {shown.map(([id, label]) => <div key={id} onClick={() => setTab(id)} style={chip(cur === id, { flex: 1 })}>{label}</div>)}
       </div>
-      {tab === 'schedule' && <Schedule T={T} onOpen={onOpen} />}
-      {tab === 'table' && (ko ? <Bracket T={T} onOpen={onOpen} /> : grp ? (
+      {cur === 'schedule' && <Schedule T={T} onOpen={onOpen} />}
+      {cur === 'table' && (ko ? <Bracket T={T} onOpen={onOpen} /> : grp ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {Array.from({ length: T.groups }, (_, g) => <Table key={g} T={T} g={g} title={'Group ' + groupLetter(g)} />)}
           <div style={{ ...cap, color: ACCENT, padding: '6px 2px 0' }}>Knockout</div>
           <Bracket T={T} onOpen={onOpen} />
         </div>
       ) : <Table T={T} />)}
-      {tab === 'results' && <Results T={T} onRestart={onRestart} onNew={onNew} />}
+      {cur === 'results' && <Results T={T} onRestart={onRestart} onNew={onNew} />}
+      </div>
     </div>
   )
 }
