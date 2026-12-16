@@ -12,6 +12,7 @@ import Setup from './Setup'
 import Tournament from './Tournament'
 import { h2 } from './ui'
 import { plural } from '../../lib/dates'
+import { saveJsonItem } from '../../lib/storage'
 
 // Game Day: everything for a training game or a small tournament in one place.
 //   hub        what to do: a quick score, or a tournament (teams, bracket, results)
@@ -33,7 +34,8 @@ function loadPeople() {
 function loadT() {
   try {
     const t = JSON.parse(localStorage.getItem(KEY))
-    if (t && Array.isArray(t.matches) && Array.isArray(t.teams) && Array.isArray(t.pool)) return { ...freshTournament(), ...t }
+    const objs = (l) => Array.isArray(l) && l.every((x) => x && typeof x === 'object')
+    if (t && objs(t.matches) && objs(t.teams) && objs(t.pool)) return { ...freshTournament(), ...t }
   } catch { /* none saved, or unreadable */ }
   return null
 }
@@ -116,13 +118,14 @@ export default function GameDay() {
   const [T, setTRaw] = useState(loadT)
   const [people, setPeople] = useState(loadPeople)
   useEffect(() => {
-    try { localStorage.setItem(PEOPLE_KEY, JSON.stringify(people)) } catch { /* ignore quota errors */ }
+    saveJsonItem(PEOPLE_KEY, people)
   }, [people])
   const [view, setView] = useState('hub')
   const [matchId, setMatchId] = useState(null)
   useWakeLock(view === 'quick' || view === 'match')
   useEffect(() => {
-    try { if (T) localStorage.setItem(KEY, JSON.stringify(T)); else localStorage.removeItem(KEY) } catch { /* ignore quota errors */ }
+    if (T) saveJsonItem(KEY, T)
+    else try { localStorage.removeItem(KEY) } catch { /* storage not available */ }
   }, [T])
   // a setter that takes a function or a value and never has to deal with "no tournament yet"
   const setT = useCallback((fn) => setTRaw((prev) => (typeof fn === 'function' ? fn(prev || freshTournament()) : fn)), [])

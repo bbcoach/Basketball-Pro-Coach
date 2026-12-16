@@ -20,6 +20,8 @@
 //   src     the first knockout round after groups: { a, b } = { g, r } (rank r of group g)
 //   third   the game for 3rd place; final: the final
 
+import { todayIso } from './dates'
+
 export const SIZES = [1, 2, 3, 4, 5]
 export const FORMATS = [['knockout', 'Knockout'], ['roundrobin', 'Round robin'], ['groups', 'Groups + final']]
 export const groupLetter = (g) => String.fromCharCode(65 + g)
@@ -27,7 +29,7 @@ const QUALIFY = 2 // the best two of every group go on
 
 export function freshTournament() {
   return {
-    name: 'Training tournament', date: new Date().toISOString().slice(0, 10), phase: 'setup',
+    name: 'Training tournament', date: todayIso(), phase: 'setup',
     size: 2, format: 'knockout', courts: 1, minutes: 8, gap: 2, start: '', groups: 2, third: false,
     pool: [], teams: [], matches: [],
   }

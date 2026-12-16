@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../../state/store'
 import { ScoreSurface } from './ScoreSurface'
+import { saveJsonItem } from '../../lib/storage'
 
 // A plain score for a training game: two teams, big numbers, +1 +2 +3, a clock.
 // No game to create, nothing to set up — it keeps its own little state on the
@@ -23,7 +24,7 @@ export default function QuickScore() {
   const { askConfirm } = useApp()
   const [st, setSt] = useState(load)
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(st)) } catch { /* ignore quota errors */ }
+    saveJsonItem(KEY, st)
   }, [st])
   const swap = () => setSt((s) => ({ ...s, a: s.b, b: s.a, nameA: s.nameB, nameB: s.nameA, log: s.log.map((e) => ({ ...e, s: e.s === 'a' ? 'b' : 'a' })) }))
   const reset = () => askConfirm({ title: 'Reset score', message: 'Set both teams back to 0? The team names and the clock stay.', confirmLabel: 'Reset', onConfirm: () => setSt((s) => ({ ...s, a: 0, b: 0, log: [] })) })

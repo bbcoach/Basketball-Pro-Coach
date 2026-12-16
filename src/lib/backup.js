@@ -1,10 +1,13 @@
 import { todayIso } from './dates'
+import { saveJsonItem } from './storage'
 
 // Everything the app persists lives in these localStorage keys — see
 // state/store.jsx's LS map. A backup is just a snapshot of all of them,
 // downloaded as a JSON file the coach can keep somewhere safe and restore
 // from later, since the app itself has no server and no sync.
-const LS_KEYS = ['tb.plays.v1', 'tb.drills.v1', 'tb.plans.v1', 'tb.teams.v1', 'tb.activeTeam.v1']
+// Game Day's tournament, the players added there by name and the quick score
+// are part of it too.
+const LS_KEYS = ['tb.plays.v1', 'tb.drills.v1', 'tb.plans.v1', 'tb.teams.v1', 'tb.activeTeam.v1', 'tb.tournament.v1', 'tb.gdpeople.v1', 'tb.scoreboard.v1']
 const LAST_BACKUP_KEY = 'tb.lastBackup.v1'
 const SNOOZE_KEY = 'tb.backupSnooze.v1'
 const REMINDER_INTERVAL_DAYS = 14
@@ -78,6 +81,8 @@ export function parseBackup(input) {
   return { exportedAt: parsed.exportedAt || null, data, keys, teamCount: teams.length }
 }
 
+// throws when the device's storage is full, so the caller can say so instead
+// of reloading into a half-restored app
 export function applyBackup(parsed) {
-  parsed.keys.forEach((k) => localStorage.setItem(k, JSON.stringify(parsed.data[k])))
+  parsed.keys.forEach((k) => { if (!saveJsonItem(k, parsed.data[k])) throw new Error('This device\'s storage is full — the backup could not be restored completely.') })
 }
