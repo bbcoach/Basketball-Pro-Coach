@@ -10,6 +10,8 @@ import '@fontsource/barlow-condensed/700-italic.css'
 import '@fontsource/barlow-condensed/800-italic.css'
 import './index.css'
 import App from './App.jsx'
+import CrashScreen from './components/CrashScreen'
+import { asksBeforePersisting, requestPersistence } from './lib/storage'
 import { registerSW } from 'virtual:pwa-register'
 // Side-effect import: attaches the `beforeinstallprompt` listener as early
 // as possible, before React even mounts, so the event isn't missed.
@@ -112,8 +114,25 @@ if (window.navigator.standalone === true) {
   if (window.ResizeObserver) new ResizeObserver(setAppHeight).observe(document.documentElement)
 }
 
+// Pinch-zoom. index.html keeps maximum-scale=1 for iOS only: there it stops
+// Safari zooming into every input field on focus, and iOS lets people pinch
+// to zoom anyway. Android respects the setting and would lock zooming out
+// completely, so everywhere else it is dropped.
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+if (!isIOS) {
+  const vp = document.querySelector('meta[name="viewport"]')
+  if (vp) vp.setAttribute('content', vp.getAttribute('content').replace(/,\s*maximum-scale=1(\.0)?/, ''))
+}
+
+// Ask the browser to keep this site's data when space runs low (see
+// lib/storage.js). Chrome, Edge and Safari decide silently; Firefox would
+// interrupt with a prompt, so there it waits for the button in Backup.
+if (!asksBeforePersisting()) requestPersistence()
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <CrashScreen>
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )

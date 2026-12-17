@@ -176,7 +176,7 @@ export default function DeviceSyncModal() {
   }
 
   const confirmRestore = () => {
-    applyBackup(pending)
+    try { applyBackup(pending) } catch (err) { fail(attemptRef.current, err.message); return }
     setMode('recv-done')
     setTimeout(() => window.location.reload(), 500)
   }

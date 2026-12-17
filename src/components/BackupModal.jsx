@@ -1,15 +1,27 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../state/store'
 import { downloadBackup, parseBackup, applyBackup } from '../lib/backup'
 import { keycap } from '../theme'
+import { STORAGE_LIMIT, persistenceState, requestPersistence, storageUsage } from '../lib/storage'
 
 export default function BackupModal() {
   const { state, closeBackup } = useApp()
   const fileRef = useRef(null)
   const [pending, setPending] = useState(null)
   const [status, setStatus] = useState(null)
+  const [persist, setPersist] = useState(null) // 'persisted' | 'not' | 'unsupported'
+  useEffect(() => { if (state.backupOpen) persistenceState().then(setPersist) }, [state.backupOpen])
 
   if (!state.backupOpen) return null
+
+  const used = storageUsage()
+  const share = Math.min(1, used / STORAGE_LIMIT)
+  const mb = (b) => (b / 1048576).toFixed(b < 1048576 ? 2 : 1) + ' MB'
+  const keep = async () => {
+    const ok = await requestPersistence()
+    setPersist(ok ? 'persisted' : 'not')
+    if (!ok) setStatus({ ok: false, text: "The browser didn't allow it. Installing the app on the Home Screen helps; backup files are the safe way either way." })
+  }
 
   const close = () => { setPending(null); setStatus(null); closeBackup() }
 
@@ -37,7 +49,7 @@ export default function BackupModal() {
   }
 
   const confirmRestore = () => {
-    applyBackup(pending)
+    try { applyBackup(pending) } catch (err) { setPending(null); setStatus({ ok: false, text: err.message }); return }
     setStatus({ ok: true, text: 'Restored — reloading…' })
     setTimeout(() => window.location.reload(), 500)
   }
@@ -62,6 +74,22 @@ export default function BackupModal() {
           <>
             <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
               Everything lives only on this device. Save a backup file now and then, so a lost phone or a cleared browser doesn't mean starting over.
+            </div>
+            <div style={{ marginBottom: 14, padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.05)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,.7)', fontWeight: 600 }}>
+                <span>Storage used</span><span>{mb(used)} of about {mb(STORAGE_LIMIT)}</span>
+              </div>
+              <div style={{ height: 6, borderRadius: 99, background: 'rgba(255,255,255,.1)', marginTop: 6, overflow: 'hidden' }}>
+                <div style={{ width: Math.max(2, share * 100) + '%', height: '100%', background: share > 0.8 ? '#d9843c' : '#5bbf72' }} />
+              </div>
+              {share > 0.8 && <div style={{ fontSize: 11.5, color: '#d9843c', marginTop: 6, lineHeight: 1.4 }}>Almost full. Save a backup, then remove old plays or player photos you no longer need.</div>}
+              {persist === 'persisted' && <div style={{ fontSize: 11.5, color: '#5bbf72', marginTop: 8, lineHeight: 1.4 }}>✓ Kept permanently: the browser won't delete it to free up space.</div>}
+              {persist === 'not' && (
+                <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.65)', marginTop: 8, lineHeight: 1.4 }}>
+                  The browser may delete this data when space runs low.{' '}
+                  <span onClick={keep} role="button" style={{ color: '#e8b13c', fontWeight: 700, cursor: 'pointer' }}>Keep it permanently</span>
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div onClick={doExport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Save backup file</div>

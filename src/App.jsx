@@ -12,6 +12,7 @@ import Schedule from './components/Schedule'
 import GameDay from './components/gameday/GameDay'
 import InfoOverlay from './components/InfoOverlay'
 import BackupModal from './components/BackupModal'
+import SaveWarning from './components/SaveWarning'
 import RunScreen from './components/practice/RunScreen'
 import ConfirmModal from './components/ConfirmModal'
 import Toast from './components/Toast'
@@ -220,6 +221,7 @@ function AppShell() {
         </div>
       </div>
       <DunkEgg />
+      <SaveWarning />
     </>
   )
 }

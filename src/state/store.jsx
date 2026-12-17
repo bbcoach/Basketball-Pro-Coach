@@ -10,6 +10,7 @@ import { exportPlayStepsPdf } from '../lib/reports'
 import { kindOf } from '../lib/playKind'
 import { playDrillAlert, unlockDrillAlert } from '../lib/drillAlert'
 import { OPP_ID } from '../lib/stats'
+import { saveJsonItem } from '../lib/storage'
 import { byDateDesc, fmtDate, todayIso } from '../lib/dates'
 
 const LS = {
@@ -32,8 +33,9 @@ function loadJson(key, fallback) {
     return fallback
   }
 }
+// a failed write is reported (lib/storage.js), not swallowed
 function saveJson(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)) } catch { /* ignore quota errors */ }
+  saveJsonItem(key, val)
 }
 
 // 'high' | 'medium' | 'low': what was chosen on this device, else medium on a
