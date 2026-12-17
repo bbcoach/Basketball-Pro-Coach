@@ -195,8 +195,31 @@ function assignSlots(t, matches) {
 export function timeFor(t, slot) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(t.start || '')
   if (!m) return ''
-  const mins = (+m[1] * 60 + +m[2] + slot * (t.minutes + t.gap)) % 1440
-  return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0')
+  return clockAt(+m[1] * 60 + +m[2] + slot * (t.minutes + t.gap))
+}
+const clockAt = (mins) => { const x = ((mins % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0') }
+// playing time of a number of time slots: games and the changeovers between them
+const slotsToMinutes = (t, slots) => (slots ? slots * (t.minutes + t.gap) - t.gap : 0)
+export const durationText = (mins) => (mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h' + (mins % 60 ? ' ' + (mins % 60) + ' min' : ''))
+
+// How long a tournament takes, before the teams are drawn: the schedule for
+// that many teams, worked out with stand-in teams. null when it cannot be built.
+export function estimate(t, nTeams) {
+  if (nTeams < 2) return null
+  const teams = Array.from({ length: nTeams }, (_, i) => ({ id: 'e' + i, name: '', players: [] }))
+  // the drawn teams when there are any (their groups may have been changed by hand)
+  const probe = t.teams.length === nTeams ? t : { ...t, teams: t.format === 'groups' ? regroup(teams, t.groups) : teams }
+  if (t.format === 'groups' && (nTeams < 6 || groupProblem(probe))) return null
+  const ms = playable({ matches: buildMatches(probe) })
+  const slots = new Set(ms.map((m) => m.slot)).size
+  const minutes = slotsToMinutes(t, slots)
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t.start || '')
+  return { games: ms.length, slots, minutes, end: m ? clockAt(+m[1] * 60 + +m[2] + minutes) : '' }
+}
+// what is left of a running tournament: the time slots that still hold a game to play
+export function remaining(t) {
+  const slots = new Set(playable(t).filter((m) => !m.done).map((m) => m.slot)).size
+  return slotsToMinutes(t, slots)
 }
 
 // ── results ─────────────────────────────────────────────────────────────
@@ -326,6 +349,27 @@ export function playerRecords(t) {
     })
   })
   return Object.values(recs).sort((x, y) => y.w - x.w || y.diff - x.diff || x.name.localeCompare(y.name))
+}
+
+// ── changing teams while the tournament runs ────────────────────────────
+// Games point at teams, not players, so names and line-ups can change at any
+// time without touching a result.
+export const renameTeam = (t, id, name) => ({ ...t, teams: t.teams.map((x) => (x.id === id ? { ...x, name: name.slice(0, 18) } : x)) })
+export function swapPlayers(t, p, q) {
+  const side = (pid) => (pid === p ? q : pid === q ? p : pid)
+  return { ...t, teams: t.teams.map((x) => ({ ...x, players: x.players.map(side) })) }
+}
+// a late arrival: into the pool and onto a team
+export function addPlayer(t, teamId, name, id = 'g' + Date.now().toString(36)) {
+  const clean = name.trim().slice(0, 20)
+  if (!clean) return t
+  return { ...t, pool: t.pool.concat([{ id, name: clean[0].toUpperCase() + clean.slice(1) }]), teams: t.teams.map((x) => (x.id === teamId ? { ...x, players: x.players.concat([id]) } : x)) }
+}
+// someone who leaves; a team keeps at least one player
+export function removePlayer(t, pid) {
+  const team = t.teams.find((x) => x.players.includes(pid))
+  if (!team || team.players.length < 2) return t
+  return { ...t, teams: t.teams.map((x) => (x.id === team.id ? { ...x, players: x.players.filter((q) => q !== pid) } : x)) }
 }
 
 export const teamName = (t, id) => (t.teams.find((x) => x.id === id) || {}).name || ''

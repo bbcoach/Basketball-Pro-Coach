@@ -5,11 +5,12 @@ import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
 import { useLandscape, useWide } from '../../lib/useLandscape'
 import { useWakeLock } from '../../lib/useWakeLock'
-import { finishMatch, freshTournament, isFinished, matchLabel, needsWinner, playable, teamName, teamPlayers, timeFor } from '../../lib/tournament'
+import { finishMatch, reopenMatch, freshTournament, isFinished, matchLabel, needsWinner, playable, teamName, teamPlayers, timeFor } from '../../lib/tournament'
 import { ScoreSurface } from './ScoreSurface'
 import QuickScore from './QuickScore'
 import Setup from './Setup'
 import Tournament from './Tournament'
+import TeamEditor from './TeamEditor'
 import { h2 } from './ui'
 import { plural } from '../../lib/dates'
 import { saveJsonItem } from '../../lib/storage'
@@ -90,10 +91,19 @@ function MatchScreen({ T, setT, id, onDone }) {
     else apply()
   }
   const finish = () => { if (m.sa === m.sb && needsWinner(T, m)) setTie(true); else commit(undefined) }
+  // a game finished by mistake goes back to "being played", its score kept
+  const reopen = () => {
+    const nt = reopenMatch(T, id)
+    const lost = T.matches.filter((x) => x.id !== id && x.done && !x.bye && !nt.matches.find((y) => y.id === x.id).done).length
+    const apply = () => { setT(nt); showToast('Game reopened') }
+    askConfirm({ title: 'Reopen this game', message: 'The result is taken out of the table' + (lost ? ' and ' + lost + ' later game' + (lost > 1 ? 's' : '') + ' that depend on it will be played again' : '') + '. The score stays, so you can play on.', confirmLabel: 'Reopen', onConfirm: apply })
+  }
+  const actions = [{ label: m.done ? 'Save result' : 'Finish game', short: m.done ? 'Save' : 'Finish', aria: m.done ? 'Save result' : 'Finish game', primary: true, onClick: finish }]
+  if (m.done) actions.unshift({ label: 'Reopen', short: 'Reopen', aria: 'Reopen game', onClick: reopen })
 
   return (
     <>
-      <ScoreSurface st={toSt(m)} setSt={setSt} actions={[{ label: m.done ? 'Save result' : 'Finish game', short: m.done ? 'Save' : 'Finish', aria: 'Finish game', primary: true, onClick: finish }]} />
+      <ScoreSurface st={toSt(m)} setSt={setSt} actions={actions} />
       {tie && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
           <BackHandler onBack={() => setTie(false)} />
@@ -134,7 +144,7 @@ export default function GameDay() {
 
   const back = () => {
     if (view === 'hub') closeGameDay()
-    else if (view === 'match') setView('tour')
+    else if (view === 'match' || view === 'teams') setView('tour')
     else setView('hub')
   }
   const startNew = () => { setTRaw(freshTournament()); setView('setup') }
@@ -155,6 +165,7 @@ export default function GameDay() {
     : view === 'quick' ? 'Quick score'
       : view === 'setup' ? 'New tournament'
         : view === 'tour' && T ? T.name
+          : view === 'teams' ? 'Edit teams'
           : m ? 'Game ' + gameNo + ' · ' + matchLabel(T, m) + (T.courts > 1 ? ' · Court ' + m.court : '') + (time ? ' · ' + time : '') + (m.done ? ' · finished' : '') : ''
 
   const scoreView = view === 'quick' || view === 'match'
@@ -184,7 +195,9 @@ export default function GameDay() {
     } else if (view === 'setup') {
       inner = <Setup wide={roomy} T={T || freshTournament()} setT={setT} people={people} setPeople={setPeople} roster={state.roster} others={state.teams.filter((x) => x.id !== state.activeTeamId)} onCreated={() => setView('tour')} />
     } else if (view === 'tour' && T) {
-      inner = <Tournament wide={roomy} T={T} onOpen={open} onRestart={restart} onNew={newTournament} />
+      inner = <Tournament wide={roomy} T={T} onOpen={open} onRestart={restart} onNew={newTournament} onEditTeams={() => setView('teams')} />
+    } else if (view === 'teams' && T) {
+      inner = <TeamEditor T={T} setT={setT} />
     }
     return <div key={view} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}><div style={maxW}>{inner}</div></div>
   })()

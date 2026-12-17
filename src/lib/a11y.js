@@ -24,15 +24,23 @@ function fix(el) {
   const clickable = el.style.cursor === 'pointer'
   const auto = el.hasAttribute(AUTO)
   if (!clickable) {
-    // was a button and is now switched off (e.g. "Create schedule" before the draw)
-    if (auto) { el.setAttribute('aria-disabled', 'true'); el.tabIndex = -1 }
+    if (!auto) return
+    if (el.style.cursor) {
+      // was a button and is now switched off (e.g. "Create schedule" before the draw)
+      el.setAttribute('aria-disabled', 'true'); el.tabIndex = -1
+    } else {
+      // no cursor at all: React reused the element for something that is no
+      // button (e.g. a "+ Player" chip turned into the row with the name field)
+      if (el.getAttribute(AUTO) === 'role') el.removeAttribute('role')
+      el.removeAttribute(AUTO); el.removeAttribute('aria-disabled'); el.removeAttribute('tabindex')
+    }
     return
   }
   if (auto) {
     if (el.getAttribute('aria-disabled') === 'true') { el.removeAttribute('aria-disabled'); el.tabIndex = 0 }
     return
   }
-  el.setAttribute(AUTO, '')
+  el.setAttribute(AUTO, el.hasAttribute('role') ? '' : 'role')
   if (!el.hasAttribute('role')) el.setAttribute('role', 'button')
   if (!el.hasAttribute('tabindex')) el.tabIndex = 0
   if (!el.hasAttribute('aria-label')) {

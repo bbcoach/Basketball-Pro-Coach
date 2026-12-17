@@ -5,7 +5,7 @@ import { ACCENT } from '../state/config'
 import { playStepSvgs } from './playSvg'
 import { HALF, FULL } from './board-geometry'
 import { todayIso } from './dates'
-import { groupLetter, matchLabel, playable, playerRecords, ranking, standings, teamName, teamPlayers, timeFor } from './tournament'
+import { groupLetter, isFinished, matchLabel, placeLabel, playable, playerRecords, ranking, standings, teamName, teamPlayers, timeFor, winnerOf } from './tournament'
 
 const longDate = (d) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -517,7 +517,7 @@ export function exportTournamentPdf(t) {
   const showTime = !!t.start
   const head = (showTime ? ['Time'] : []).concat(t.courts > 1 ? ['Court'] : [], ['Round', 'Game', 'Result'])
   const sched = matches.map((m) => tr((showTime ? [timeFor(t, m.slot)] : []).concat(t.courts > 1 ? [m.court] : [], [
-    matchLabel(t, m) + (m.stage === 'group' ? ' · Group ' + groupLetter(m.group) : ''), (m.a ? name(m.a) : 'TBD') + ' – ' + (m.b ? name(m.b) : 'TBD'), m.done ? m.sa + ' : ' + m.sb : '',
+    matchLabel(t, m) + (m.stage === 'group' ? ' · Group ' + groupLetter(m.group) : ''), (m.a ? name(m.a) : placeLabel(t, m, 'a')) + ' – ' + (m.b ? name(m.b) : placeLabel(t, m, 'b')), m.done ? m.sa + ' : ' + m.sb : '',
   ]), 'td')).join('')
   const rank = ranking(t)
   const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
@@ -527,14 +527,24 @@ export function exportTournamentPdf(t) {
     : t.format === 'groups' ? Array.from({ length: t.groups }, (_, g) => '<h3>Group ' + groupLetter(g) + '</h3>' + tableOf(standings(t, g))).join('') + '<h3>Final ranking</h3>' + rankTable
       : rankTable
   const rec = playerRecords(t).filter((r) => r.w + r.l + r.t > 0)
+  const done = isFinished(t)
+  const champ = done && rank[0] && rank[0].teams.length === 1 ? rank[0].teams[0] : null
+  const banner = champ ? `<div class="champ"><div class="champ-cap">${t.format === 'roundrobin' ? 'Winners' : 'Champions'}</div><div class="champ-name">${esc(name(champ))}</div><div class="champ-players">${esc(teamPlayers(t, champ).join(' · '))}</div></div>` : ''
   const players = rec.length ? '<table><thead>' + tr(['Player', 'W–L', '+/−'], 'th') + '</thead><tbody>' + rec.map((r) => tr([r.name, r.w + '–' + r.l, r.diff], 'td')).join('') + '</tbody></table>' : ''
   const html = `<!doctype html><html><head>${reportHead(t.name)}<style>
       ${reportStyles('A4 portrait')}
       table{font-size:12px;margin-bottom:14px}
       th,td{text-align:left}
       h3{margin:14px 0 6px}
+      ${BRACKET_CSS}
+      .champ{border:2px solid ${ACCENT};border-radius:14px;padding:12px 16px;text-align:center;margin:0 0 6px;background:#fdf6e7}
+      .champ-cap{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#a87a1c}
+      .champ-name{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:28px;text-transform:uppercase;line-height:1.1}
+      .champ-players{font-size:12px;color:#555}
     </style></head><body>
-    ${reportHeader({ title: t.name, subtitle: 'Game plan and results', metaLines: [longDate(new Date((t.date || todayIso()) + 'T12:00:00')), t.teams.length + ' teams · ' + t.minutes + ' min per game'] })}
+    ${reportHeader({ title: t.name, subtitle: done ? 'Bracket and results' : 'Game plan and results', metaLines: [longDate(new Date((t.date || todayIso()) + 'T12:00:00')), t.teams.length + ' teams · ' + t.minutes + ' min per game'] })}
+    ${banner}
+    ${bracketHtml(t)}
     <h3>Schedule</h3>
     <table><thead>${tr(head, 'th')}</thead><tbody>${sched}</tbody></table>
     <h3>${t.format === 'roundrobin' ? 'Table' : t.format === 'groups' ? 'Groups' : 'Ranking'}</h3>
@@ -542,5 +552,111 @@ export function exportTournamentPdf(t) {
     ${players ? '<h3>Players</h3>' + players : ''}
     ${reportFooter()}
     </body></html>`
-  openReportWindow(html, 'tournament.html')
+  openReportWindow(html, slugOf(t.name || 'tournament') + '.html')
+}
+
+const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'tournament'
+
+// The knockout drawn as a bracket: one column per round, the winners marked.
+// Printed as plain boxes in flex columns, which every print engine lays out the
+// same way (no canvas, no SVG lines to go missing).
+const BRACKET_CSS = `
+  .bracket{display:flex;gap:12px;margin:4px 0 10px;break-inside:avoid}
+  .b-col{flex:1;min-width:0;display:flex;flex-direction:column}
+  .b-head{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:${ACCENT};margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .b-games{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+  .b-game{border:1px solid #d9d9d9;border-radius:8px;overflow:hidden;font-size:11px}
+  .b-game.bye{opacity:.45}
+  .b-row{display:flex;gap:6px;padding:5px 7px;align-items:center}
+  .b-row + .b-row{border-top:1px solid #ececec}
+  .b-row .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .b-row .s{font-weight:800}
+  .b-row.win{background:#fbefd3}
+  .b-row.win .n{font-weight:800}
+  .b-row.tbd .n{color:#aaa;font-weight:500}
+  .b-label{font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#999;margin:10px 0 3px}
+`
+function bracketHtml(t) {
+  if (t.format === 'roundrobin') return ''
+  const kos = t.matches.filter((m) => m.stage !== 'group')
+  if (!kos.length) return ''
+  const rounds = [...new Set(kos.map((m) => m.round))].sort((a, b) => a - b)
+  const firstCount = kos.filter((m) => m.round === rounds[0]).length
+  const box = (m) => {
+    const w = winnerOf(t, m)
+    const row = (id, score, side) => {
+      const label = id ? teamName(t, id) : m.bye ? 'bye' : placeLabel(t, m, side)
+      return `<div class="b-row${m.done && !m.bye && w === id ? ' win' : ''}${id ? '' : ' tbd'}"><span class="n">${esc(label)}</span>${m.done && !m.bye ? `<span class="s">${score}</span>` : ''}</div>`
+    }
+    return `<div class="b-game${m.bye ? ' bye' : ''}">${row(m.a, m.sa, 'a')}${row(m.b, m.sb, 'b')}</div>`
+  }
+  const cols = rounds.map((r) => {
+    const ms = kos.filter((m) => m.round === r)
+    const main = ms.filter((m) => !m.third)
+    const third = ms.find((m) => m.third)
+    const head = matchLabel(t, main[0] || ms[0])
+    const games = third
+      ? `<div style="flex:1"></div>${main.map(box).join('')}<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end"><div class="b-label">Game for 3rd place</div>${box(third)}</div>`
+      : main.map(box).join('')
+    return `<div class="b-col"><div class="b-head">${esc(head)}</div><div class="b-games">${games}</div></div>`
+  }).join('')
+  const height = Math.max(150, firstCount * 62 + 20)
+  return `<h3>${t.format === 'groups' ? 'Knockout' : 'Bracket'}</h3><div class="bracket" style="height:${height}px">${cols}</div>`
+}
+
+// Certificates: one A4 page each, for the teams on the first places (`top`),
+// for every player of those teams or one per team, in German or English.
+const CERT_TEXT = {
+  de: { title: 'Urkunde', place: (n) => n + '. Platz', champ: () => 'Turniersieger', with: 'mit', date: 'Datum', coach: 'Trainer/in', locale: 'de-DE' },
+  en: { title: 'Certificate', place: (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th') + ' place', champ: (team) => (team ? 'Champions' : 'Champion'), with: 'with', date: 'Date', coach: 'Coach', locale: 'en-GB' },
+}
+const MEDAL = { 1: ACCENT, 2: '#8f969e', 3: '#b0703a' }
+
+export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' } = {}) {
+  const L = CERT_TEXT[lang] || CERT_TEXT.en
+  const date = new Date((t.date || todayIso()) + 'T12:00:00').toLocaleDateString(L.locale, { day: 'numeric', month: 'long', year: 'numeric' })
+  const pages = []
+  ranking(t).filter((g) => g.place <= top).forEach((g) => g.teams.forEach((id) => {
+    const players = teamPlayers(t, id)
+    const team = teamName(t, id)
+    if (perPlayer) players.forEach((p) => pages.push({ place: g.place, big: p, sub: L.with + ' ' + team + (players.length > 1 ? ' · ' + players.filter((q) => q !== p).join(', ') : ''), team: false }))
+    else pages.push({ place: g.place, big: team, sub: players.join(' · '), team: true })
+  }))
+  if (!pages.length) return
+  const page = (c, i) => {
+    const col = MEDAL[c.place] || '#777'
+    return `<section class="cert${i < pages.length - 1 ? ' brk' : ''}" style="--c:${col}">
+      <div class="inner">
+        <div class="logo">${markSvg(54)}</div>
+        <div class="title">${esc(L.title)}</div>
+        <div class="event">${esc(t.name)}</div>
+        <div class="date">${esc(date)}</div>
+        <div class="place">${esc(L.place(c.place))}</div>
+        ${c.place === 1 ? `<div class="champ">${esc(L.champ(c.team))}</div>` : ''}
+        <div class="big">${esc(c.big)}</div>
+        <div class="sub">${esc(c.sub)}</div>
+        <div class="sign"><div><span></span>${esc(L.date)}</div><div><span></span>${esc(L.coach)}</div></div>
+      </div>
+    </section>`
+  }
+  const html = `<!doctype html><html lang="${lang}"><head>${reportHead(L.title + ' · ' + t.name)}<style>
+    @page{size:A4 portrait;margin:12mm}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Barlow',Arial,sans-serif;color:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .cert{height:272mm;padding:3mm;border:2.5mm solid var(--c);border-radius:5mm}
+    .brk{break-after:page;page-break-after:always}
+    .inner{height:100%;border:.6mm solid var(--c);border-radius:3mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16mm 14mm 14mm}
+    .logo{width:66px;height:66px;border-radius:18px;background:${MARK_TILE};display:flex;align-items:center;justify-content:center}
+    .title{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:64px;letter-spacing:6px;text-transform:uppercase;line-height:1;margin-top:12mm}
+    .event{font-size:20px;font-weight:700;margin-top:7mm}
+    .date{font-size:14px;color:#777;margin-top:1.5mm}
+    .place{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:86px;text-transform:uppercase;color:var(--c);line-height:1;margin-top:16mm}
+    .champ{font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#777;margin-top:3mm}
+    .big{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:50px;text-transform:uppercase;line-height:1.05;margin-top:14mm;max-width:100%;overflow-wrap:anywhere}
+    .sub{font-size:16px;color:#555;margin-top:4mm;max-width:100%}
+    .sign{margin-top:auto;width:100%;display:flex;gap:18mm;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px}
+    .sign div{flex:1;display:flex;flex-direction:column;gap:2mm}
+    .sign span{display:block;border-bottom:1px solid #999;height:12mm}
+  </style></head><body>${pages.map(page).join('')}</body></html>`
+  openReportWindow(html, 'certificates-' + slugOf(t.name || 'tournament') + '.html')
 }
