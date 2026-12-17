@@ -152,11 +152,10 @@ function openReportWindow(html, fallbackName) {
         cleanup()
       }
     }
-    if (doc.fonts && doc.fonts.ready) {
-      doc.fonts.ready.then(doPrint).catch(doPrint)
-    } else {
-      setTimeout(doPrint, 500)
-    }
+    // wait for the fonts and for pictures (a club logo) so they are on the paper
+    const images = Array.from(doc.images || []).map((img) => (img.complete ? null : new Promise((res) => { img.onload = res; img.onerror = res })))
+    const fonts = doc.fonts && doc.fonts.ready ? doc.fonts.ready.catch(() => {}) : new Promise((res) => setTimeout(res, 500))
+    Promise.all([fonts, ...images]).then(doPrint, doPrint)
   } catch {
     download(new Blob([html], { type: 'text/html' }), fallbackName)
   }
@@ -614,7 +613,7 @@ const CERT_TEXT = {
 }
 const MEDAL = { 1: ACCENT, 2: '#8f969e', 3: '#b0703a' }
 
-export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' } = {}) {
+export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de', logo = 'app', clubLogo = '' } = {}) {
   const L = CERT_TEXT[lang] || CERT_TEXT.en
   const date = new Date((t.date || todayIso()) + 'T12:00:00').toLocaleDateString(L.locale, { day: 'numeric', month: 'long', year: 'numeric' })
   const pages = []
@@ -629,7 +628,7 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
     const col = MEDAL[c.place] || '#777'
     return `<section class="cert${i < pages.length - 1 ? ' brk' : ''}" style="--c:${col}"><div class="frame">
       <div class="inner">
-        <div class="logo">${markSvg(54)}</div>
+        ${logo === 'club' && /^data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+$/.test(clubLogo) ? `<img class="club" src="${clubLogo}" alt="">` : logo === 'none' ? '' : `<div class="logo">${markSvg(54)}</div>`}
         <div class="title">${esc(L.title)}</div>
         <div class="event">${esc(t.name)}</div>
         <div class="date">${esc(date)}</div>
@@ -652,6 +651,7 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
     .brk{break-after:page;page-break-after:always}
     .inner{height:100%;border:.6mm solid var(--c);border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12mm 14mm}
     .logo{width:66px;height:66px;border-radius:18px;background:${MARK_TILE};display:flex;align-items:center;justify-content:center}
+    .club{display:block;max-width:62mm;max-height:34mm;object-fit:contain}
     .title{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:64px;letter-spacing:6px;text-transform:uppercase;line-height:1;margin-top:12mm}
     .event{font-size:20px;font-weight:700;margin-top:7mm}
     .date{font-size:14px;color:#777;margin-top:1.5mm}

@@ -26,7 +26,7 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
   const addGuests = () => {
     const taken = new Set(all.map((c) => c.name.toLowerCase()))
     const fresh = []
-    guestIn.split(/[,;\n]+/).map((n) => n.trim().slice(0, 20)).filter(Boolean).map((n) => n[0].toUpperCase() + n.slice(1)).forEach((n, i) => {
+    guestIn.split(/[,;\n]+/).map((n) => n.trim().slice(0, 32)).filter(Boolean).map((n) => n[0].toUpperCase() + n.slice(1)).forEach((n, i) => {
       let name = n
       for (let k = 2; taken.has(name.toLowerCase()); k++) name = n + ' ' + k
       taken.add(name.toLowerCase())

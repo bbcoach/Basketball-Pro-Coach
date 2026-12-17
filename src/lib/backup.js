@@ -7,7 +7,7 @@ import { saveJsonItem } from './storage'
 // from later, since the app itself has no server and no sync.
 // Game Day's tournament, the players added there by name and the quick score
 // are part of it too.
-const LS_KEYS = ['tb.plays.v1', 'tb.drills.v1', 'tb.plans.v1', 'tb.teams.v1', 'tb.activeTeam.v1', 'tb.tournament.v1', 'tb.gdpeople.v1', 'tb.scoreboard.v1']
+const LS_KEYS = ['tb.plays.v1', 'tb.drills.v1', 'tb.plans.v1', 'tb.teams.v1', 'tb.activeTeam.v1', 'tb.tournament.v1', 'tb.gdpeople.v1', 'tb.scoreboard.v1', 'tb.clubLogo.v1']
 const LAST_BACKUP_KEY = 'tb.lastBackup.v1'
 const SNOOZE_KEY = 'tb.backupSnooze.v1'
 const REMINDER_INTERVAL_DAYS = 14

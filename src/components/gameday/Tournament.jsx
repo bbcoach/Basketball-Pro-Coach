@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useApp } from '../../state/store'
 import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
 import { exportTournamentPdf, exportCertificates } from '../../lib/reports'
 import { BackHandler } from '../../lib/backNav'
+import { readLogo } from '../../lib/photo'
+import { saveJsonItem } from '../../lib/storage'
 import { durationText, groupLetter, isFinished, remaining, matchLabel, nextMatch, placeLabel, playable, playerRecords, ranking, shareText, standings, teamName, teamPlayers, timeFor, winnerOf } from '../../lib/tournament'
 import { card, cap, h2, chip, bigBtn } from './ui'
 
@@ -145,8 +147,27 @@ function Bracket({ T, onOpen }) {
 
 // Certificates to print: for the winners or the top three, one per team or one
 // per player, in German or English (the people holding them may not read the app's language)
+const LOGO_KEY = 'tb.clubLogo.v1' // the club logo for certificates (a data URL), kept for next time
+const loadLogo = () => { try { const v = JSON.parse(localStorage.getItem(LOGO_KEY)); return typeof v === 'string' ? v : '' } catch { return '' } }
+
 function CertificateDialog({ T, onClose }) {
+  const { showToast } = useApp()
   const rank = ranking(T)
+  const [clubLogo, setClubLogo] = useState(loadLogo)
+  const [logo, setLogo] = useState(() => (loadLogo() ? 'club' : 'app'))
+  const fileRef = useRef(null)
+  const onLogoFile = async (e) => {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const data = await readLogo(file)
+      if (!saveJsonItem(LOGO_KEY, data)) return
+      setClubLogo(data); setLogo('club')
+    } catch (err) { showToast(err.message || "Couldn't read that picture.") }
+  }
+  const removeLogo = () => { try { localStorage.removeItem(LOGO_KEY) } catch { /* storage not available */ } setClubLogo(''); setLogo('app') }
+  const pickLogo = (v) => { if (v === 'club' && !clubLogo) fileRef.current && fileRef.current.click(); else setLogo(v) }
   const [top, setTop] = useState(3)
   const [perPlayer, setPerPlayer] = useState(true)
   const [lang, setLang] = useState(() => (/^de/i.test(navigator.language || '') ? 'de' : 'en'))
@@ -161,13 +182,27 @@ function CertificateDialog({ T, onClose }) {
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
       <BackHandler onBack={onClose} />
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Certificates" style={{ width: '100%', maxWidth: 360, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Certificates" style={{ width: '100%', maxWidth: 360, maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box', background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
         <div style={{ ...h2, marginBottom: 4 }}>Certificates</div>
-        <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', marginBottom: 14, lineHeight: 1.5 }}>One A4 page each, ready to print or save as PDF.</div>
+        <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', marginBottom: 14, lineHeight: 1.5 }}>One A4 page each, ready to print or save as PDF. A club logo is kept for next time.</div>
         {row('For', [[1, 'Winners'], [2, 'Top 2'], [3, 'Top 3']], top, setTop)}
         {row('One per', [[true, 'Player'], [false, 'Team']], perPlayer, setPerPlayer)}
         {row('Language', [['de', 'Deutsch'], ['en', 'English']], lang, setLang)}
-        <div onClick={() => { exportCertificates(T, { top, perPlayer, lang }); onClose() }} style={bigBtn(count > 0, { marginTop: 4 })}>Print {count} certificate{count === 1 ? '' : 's'}</div>
+        {row('Logo', [['app', 'App'], ['club', clubLogo ? 'Club' : '＋ Club'], ['none', 'None']], logo, pickLogo)}
+        {clubLogo && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '-4px 0 12px' }}>
+            <div style={{ width: 52, height: 52, flex: 'none', borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 4, boxSizing: 'border-box' }}>
+              <img src={clubLogo} alt="Club logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            </div>
+            <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)' }}>
+              <span onClick={() => fileRef.current && fileRef.current.click()} style={{ color: ACCENT, fontWeight: 700, cursor: 'pointer' }}>Change</span>
+              {' · '}
+              <span onClick={removeLogo} style={{ color: ACCENT, fontWeight: 700, cursor: 'pointer' }}>Remove</span>
+            </div>
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/*" onChange={onLogoFile} style={{ display: 'none' }} />
+        <div onClick={() => { exportCertificates(T, { top, perPlayer, lang, logo, clubLogo }); onClose() }} style={bigBtn(count > 0, { marginTop: 4 })}>Print {count} certificate{count === 1 ? '' : 's'}</div>
         <div onClick={onClose} style={{ padding: 10, marginTop: 4, color: 'rgba(255,255,255,.6)', fontSize: 13, fontWeight: 600, textAlign: 'center', cursor: 'pointer' }}>Cancel</div>
       </div>
     </div>

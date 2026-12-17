@@ -361,7 +361,7 @@ export function swapPlayers(t, p, q) {
 }
 // a late arrival: into the pool and onto a team
 export function addPlayer(t, teamId, name, id = 'g' + Date.now().toString(36)) {
-  const clean = name.trim().slice(0, 20)
+  const clean = name.trim().slice(0, 32)
   if (!clean) return t
   return { ...t, pool: t.pool.concat([{ id, name: clean[0].toUpperCase() + clean.slice(1) }]), teams: t.teams.map((x) => (x.id === teamId ? { ...x, players: x.players.concat([id]) } : x)) }
 }
