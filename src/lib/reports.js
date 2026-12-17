@@ -613,9 +613,17 @@ const CERT_TEXT = {
 }
 const MEDAL = { 1: ACCENT, 2: '#8f969e', 3: '#b0703a' }
 
-export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de', logo = 'app', clubLogo = '' } = {}) {
+// The certificates are drawn on a canvas and saved as a real PDF file rather than
+// printed from a web page: a browser prints its own line (address, date, "page 1
+// of 1") onto every printed web page, and Safari on iOS cannot be told not to.
+// A PDF holds exactly what is drawn, full A4, the same on every device.
+const DPI = 200
+const MM = DPI / 25.4 // pixels per millimetre
+const PAGE_W = 210
+const PAGE_H = 297
+
+function certPages(t, { top, perPlayer, lang }) {
   const L = CERT_TEXT[lang] || CERT_TEXT.en
-  const date = new Date((t.date || todayIso()) + 'T12:00:00').toLocaleDateString(L.locale, { day: 'numeric', month: 'long', year: 'numeric' })
   const pages = []
   ranking(t).filter((g) => g.place <= top).forEach((g) => g.teams.forEach((id) => {
     const players = teamPlayers(t, id)
@@ -623,42 +631,156 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de', 
     if (perPlayer) players.forEach((p) => pages.push({ place: g.place, big: p, sub: L.with + ' ' + team + (players.length > 1 ? ' · ' + players.filter((q) => q !== p).join(', ') : ''), team: false }))
     else pages.push({ place: g.place, big: team, sub: players.join(' · '), team: true })
   }))
-  if (!pages.length) return
-  const page = (c, i) => {
-    const col = MEDAL[c.place] || '#777'
-    return `<section class="cert${i < pages.length - 1 ? ' brk' : ''}" style="--c:${col}"><div class="frame">
-      <div class="inner">
-        ${logo === 'club' && /^data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+$/.test(clubLogo) ? `<img class="club" src="${clubLogo}" alt="">` : logo === 'none' ? '' : `<div class="logo">${markSvg(54)}</div>`}
-        <div class="title">${esc(L.title)}</div>
-        <div class="event">${esc(t.name)}</div>
-        <div class="date">${esc(date)}</div>
-        <div class="place">${esc(L.place(c.place))}</div>
-        ${c.place === 1 ? `<div class="champ">${esc(L.champ(c.team))}</div>` : ''}
-        <div class="big">${esc(c.big)}</div>
-        <div class="sub">${esc(c.sub)}</div>
-      </div>
-    </div></section>`
+  return pages
+}
+
+const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src })
+
+// the app's mark (the same as markSvg), drawn straight onto the canvas
+function drawMark(ctx, x, y, size) {
+  const k = size / 48
+  ctx.save()
+  ctx.translate(x, y); ctx.scale(k, k)
+  const halo = ctx.createRadialGradient(24, 24, 0, 24, 24, 23)
+  ;[[0.65, MARK_TILE], [0.76, MARK_TILE], [0.86, '#c79835'], [1, MARK_TILE]].forEach(([o, c]) => halo.addColorStop(o, c))
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(24, 24, 23, 0, Math.PI * 2); ctx.fill()
+  const sphere = ctx.createRadialGradient(18.3, 17.1, 0, 18.3, 17.1, 24.6)
+  ;[[0, '#ffe9b0'], [0.38, '#d49a2e'], [1, '#201405']].forEach(([o, c]) => sphere.addColorStop(o, c))
+  ctx.fillStyle = sphere; ctx.beginPath(); ctx.arc(24, 24, 15, 0, Math.PI * 2); ctx.fill()
+  ctx.save(); ctx.beginPath(); ctx.arc(24, 24, 15, 0, Math.PI * 2); ctx.clip()
+  ctx.globalAlpha = 0.6; ctx.strokeStyle = '#140d03'; ctx.lineWidth = 1.6
+  ctx.stroke(new Path2D('M9 24H39M24 9V39M14 12.5C21 18 21 30 14 35.5M34 12.5C27 18 27 30 34 35.5'))
+  ctx.restore()
+  ctx.restore()
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath()
+}
+
+// one line of text, centred; shrunk until it fits `maxW`; `spacing` in mm between letters
+function line(ctx, text, { y, size, font, color, maxW, spacing = 0 }) {
+  let px = size * MM
+  const set = () => { ctx.font = font.replace('$', px + 'px') }
+  const width = () => { set(); return ctx.measureText(text).width + spacing * MM * (text.length - 1) }
+  while (width() > maxW * MM && px > 8) px *= 0.95
+  ctx.fillStyle = color
+  ctx.textBaseline = 'alphabetic'
+  const cx = (PAGE_W / 2) * MM
+  if (!spacing) { ctx.textAlign = 'center'; ctx.fillText(text, cx, y * MM); return }
+  ctx.textAlign = 'left'
+  let x = cx - width() / 2
+  for (const ch of text) { ctx.fillText(ch, x, y * MM); x += ctx.measureText(ch).width + spacing * MM }
+}
+
+const BC = "italic 800 $ 'Barlow Condensed', 'Arial Narrow', sans-serif"
+const BAR = (w) => w + " $ Barlow, Arial, sans-serif"
+
+async function drawCertificate(ctx, c, { L, eventName, date, mark, club }) {
+  const col = MEDAL[c.place] || '#777'
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PAGE_W * MM, PAGE_H * MM)
+  // the double frame
+  ctx.strokeStyle = col
+  ctx.lineWidth = 2.6 * MM; roundRect(ctx, 13.3 * MM, 13.3 * MM, (PAGE_W - 26.6) * MM, (PAGE_H - 26.6) * MM, 5 * MM); ctx.stroke()
+  ctx.lineWidth = 0.6 * MM; roundRect(ctx, 18 * MM, 18 * MM, (PAGE_W - 36) * MM, (PAGE_H - 36) * MM, 3 * MM); ctx.stroke()
+
+  // what goes on the page, top to bottom: [height of the item in mm, how to draw it at a top y]
+  const maxW = PAGE_W - 56
+  const items = []
+  const gap = (mm) => items.push([mm, null])
+  if (club) {
+    const s = Math.min(80 / club.width, 46 / club.height)
+    const w = club.width * s; const h = club.height * s
+    items.push([h, (y) => ctx.drawImage(club, (PAGE_W / 2 - w / 2) * MM, y * MM, w * MM, h * MM)])
+    gap(14)
+  } else if (mark) {
+    items.push([23, (y) => {
+      ctx.fillStyle = MARK_TILE; roundRect(ctx, (PAGE_W / 2 - 11.5) * MM, y * MM, 23 * MM, 23 * MM, 6.2 * MM); ctx.fill()
+      drawMark(ctx, (PAGE_W / 2 - 9.6) * MM, (y + 1.9) * MM, 19.2 * MM)
+    }])
+    gap(14)
   }
-  const html = `<!doctype html><html lang="${lang}"><head>${reportHead(L.title + ' · ' + t.name)}<style>
-    @page{size:A4 portrait;margin:12mm}
-    *{box-sizing:border-box}
-    body{margin:0;font-family:'Barlow',Arial,sans-serif;color:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    /* The frame's height follows its width (padding-top is a share of the width), not a
-       fixed length: Safari on iOS scales the whole page to its own print margins, so a
-       height in mm came out taller than the paper. 136 % fits A4 with any usual margins. */
-    .cert{position:relative;width:100%;padding-top:136%;break-inside:avoid;page-break-inside:avoid}
-    .frame{position:absolute;inset:0;padding:3mm;border:2.5mm solid var(--c);border-radius:5mm}
-    .brk{break-after:page;page-break-after:always}
-    .inner{height:100%;border:.6mm solid var(--c);border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12mm 14mm}
-    .logo{width:66px;height:66px;border-radius:18px;background:${MARK_TILE};display:flex;align-items:center;justify-content:center}
-    .club{display:block;max-width:62mm;max-height:34mm;object-fit:contain}
-    .title{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:64px;letter-spacing:6px;text-transform:uppercase;line-height:1;margin-top:12mm}
-    .event{font-size:20px;font-weight:700;margin-top:7mm}
-    .date{font-size:14px;color:#777;margin-top:1.5mm}
-    .place{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:86px;text-transform:uppercase;color:var(--c);line-height:1;margin-top:16mm}
-    .champ{font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#777;margin-top:3mm}
-    .big{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:50px;text-transform:uppercase;line-height:1.05;margin-top:14mm;max-width:100%;overflow-wrap:anywhere}
-    .sub{font-size:16px;color:#555;margin-top:4mm;max-width:100%}
-  </style></head><body>${pages.map(page).join('')}</body></html>`
-  openReportWindow(html, 'certificates-' + slugOf(t.name || 'tournament') + '.html')
+  const text = (size, opts) => items.push([size * 0.78, (y) => line(ctx, opts.text, { ...opts, size, y: y + size * 0.74, maxW })])
+  text(24, { text: L.title.toUpperCase(), font: BC, color: '#171717', spacing: 2 })
+  gap(10)
+  text(7, { text: eventName, font: BAR(700), color: '#171717' })
+  gap(2.6)
+  text(4.8, { text: date, font: BAR(500), color: '#777' })
+  gap(22)
+  text(33, { text: L.place(c.place).toUpperCase(), font: BC, color: col })
+  if (c.place === 1) { gap(5); text(4.3, { text: L.champ(c.team).toUpperCase(), font: BAR(700), color: '#777', spacing: 0.9 }) }
+  gap(18)
+  text(19, { text: c.big.toUpperCase(), font: BC, color: '#171717' })
+  gap(5)
+  text(5.6, { text: c.sub, font: BAR(500), color: '#555' })
+
+  const total = items.reduce((n, [h]) => n + h, 0)
+  let y = (PAGE_H - total) / 2
+  items.forEach(([h, draw]) => { if (draw) draw(y); y += h })
+}
+
+// A PDF with one full-page JPEG per page, written by hand (a few objects and a
+// cross-reference table), so no PDF library has to be loaded.
+function pdfFromJpegs(jpegs, wPx, hPx, title) {
+  const enc = new TextEncoder()
+  const parts = []; const offsets = []
+  let size = 0
+  const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); size += b.length }
+  const obj = (n, body) => { offsets[n] = size; push(n + ' 0 obj\n'); body(); push('\nendobj\n') }
+  const W = (PAGE_W / 25.4 * 72).toFixed(2); const H = (PAGE_H / 25.4 * 72).toFixed(2)
+  const n = jpegs.length
+  // 1 catalog, 2 pages, 3 info, then per page: page, contents, image
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'))
+  obj(2, () => push('<< /Type /Pages /Count ' + n + ' /Kids [' + jpegs.map((_, i) => (4 + i * 3) + ' 0 R').join(' ') + '] >>'))
+  const pdfText = (s) => '(' + s.replace(/[^\x20-\x7e]/g, '').replace(/[\\()]/g, '\\$&') + ')'
+  obj(3, () => push('<< /Title ' + pdfText(title) + ' /Producer (Basketball Pro Coach) >>'))
+  jpegs.forEach((jpg, i) => {
+    const p = 4 + i * 3
+    const draw = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q'
+    obj(p, () => push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (p + 2) + ' 0 R >> >> /Contents ' + (p + 1) + ' 0 R >>'))
+    obj(p + 1, () => push('<< /Length ' + draw.length + ' >>\nstream\n' + draw + '\nendstream'))
+    obj(p + 2, () => { push('<< /Type /XObject /Subtype /Image /Width ' + wPx + ' /Height ' + hPx + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n'); push(jpg); push('\nendstream') })
+  })
+  const xref = size
+  const count = 4 + n * 3
+  push('xref\n0 ' + count + '\n0000000000 65535 f \n' + Array.from({ length: count - 1 }, (_, i) => String(offsets[i + 1]).padStart(10, '0') + ' 00000 n \n').join(''))
+  push('trailer\n<< /Size ' + count + ' /Root 1 0 R /Info 3 0 R >>\nstartxref\n' + xref + '\n%%EOF\n')
+  return new Blob(parts, { type: 'application/pdf' })
+}
+
+// Builds the certificates as a PDF file: { blob, name }, or null when nobody qualifies.
+export async function buildCertificatesPdf(t, { top = 3, perPlayer = true, lang = 'de', logo = 'app', clubLogo = '' } = {}) {
+  const L = CERT_TEXT[lang] || CERT_TEXT.en
+  const pages = certPages(t, { top, perPlayer, lang })
+  if (!pages.length) return null
+  const date = new Date((t.date || todayIso()) + 'T12:00:00').toLocaleDateString(L.locale, { day: 'numeric', month: 'long', year: 'numeric' })
+  if (document.fonts && document.fonts.load) {
+    await Promise.all([BC, BAR(700), BAR(500)].map((f) => document.fonts.load(f.replace('$', '40px')).catch(() => {})))
+  }
+  const club = logo === 'club' && clubLogo ? await loadImage(clubLogo).catch(() => null) : null
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(PAGE_W * MM); canvas.height = Math.round(PAGE_H * MM)
+  const ctx = canvas.getContext('2d')
+  const jpegs = []
+  for (const c of pages) {
+    await drawCertificate(ctx, c, { L, eventName: t.name, date, mark: logo === 'app', club })
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.9))
+    jpegs.push(new Uint8Array(await blob.arrayBuffer()))
+  }
+  const name = (lang === 'de' ? 'urkunden-' : 'certificates-') + slugOf(t.name || 'tournament') + '.pdf'
+  return { blob: pdfFromJpegs(jpegs, canvas.width, canvas.height, L.title + ' - ' + t.name), name }
+}
+
+// Hands the PDF over: the share sheet where it takes files (iPhone, iPad,
+// Android: print, save to Files, send), otherwise a download.
+export async function deliverPdf({ blob, name }) {
+  const file = typeof File === 'function' ? new File([blob], name, { type: 'application/pdf' }) : null
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: name })
+    return
+  }
+  download(blob, name)
 }

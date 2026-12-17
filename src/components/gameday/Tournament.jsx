@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useApp } from '../../state/store'
 import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
-import { exportTournamentPdf, exportCertificates } from '../../lib/reports'
+import { exportTournamentPdf, buildCertificatesPdf, deliverPdf } from '../../lib/reports'
 import { BackHandler } from '../../lib/backNav'
 import { readLogo } from '../../lib/photo'
 import { saveJsonItem } from '../../lib/storage'
@@ -163,28 +163,45 @@ function CertificateDialog({ T, onClose }) {
     try {
       const data = await readLogo(file)
       if (!saveJsonItem(LOGO_KEY, data)) return
-      setClubLogo(data); setLogo('club')
+      setClubLogo(data); setLogo('club'); setReady(null)
     } catch (err) { showToast(err.message || "Couldn't read that picture.") }
   }
-  const removeLogo = () => { try { localStorage.removeItem(LOGO_KEY) } catch { /* storage not available */ } setClubLogo(''); setLogo('app') }
+  const removeLogo = () => { try { localStorage.removeItem(LOGO_KEY) } catch { /* storage not available */ } setClubLogo(''); setLogo('app'); setReady(null) }
+  // the PDF is made, then handed to the share sheet (print, save, send) or downloaded;
+  // if the phone wants a fresh tap for sharing, the button offers exactly that
+  const [busy, setBusy] = useState(false)
+  const [ready, setReady] = useState(null)
+  const send = async (pdf) => {
+    try { await deliverPdf(pdf); onClose() } catch (err) {
+      if (err && err.name === 'AbortError') return // share sheet closed without choosing
+      setReady(pdf)
+    }
+  }
+  const make = async () => {
+    setBusy(true)
+    try {
+      const pdf = await buildCertificatesPdf(T, { top, perPlayer, lang, logo, clubLogo })
+      if (pdf) { setReady(pdf); await send(pdf) }
+    } catch { showToast("Couldn't make the PDF.") } finally { setBusy(false) }
+  }
   const pickLogo = (v) => { if (v === 'club' && !clubLogo) fileRef.current && fileRef.current.click(); else setLogo(v) }
   const [top, setTop] = useState(3)
   const [perPlayer, setPerPlayer] = useState(true)
   const [lang, setLang] = useState(() => (/^de/i.test(navigator.language || '') ? 'de' : 'en'))
   const teams = rank.filter((g) => g.place <= top).flatMap((g) => g.teams)
   const count = perPlayer ? teams.reduce((n, id) => n + teamPlayers(T, id).length, 0) : teams.length
-  const row = (label, opts, value, set) => (
+  const row = (label, opts, value, set0) => { const set = (v) => { setReady(null); set0(v) }; return (
     <div style={{ marginBottom: 12 }}>
       <div style={{ ...cap, marginBottom: 6 }}>{label}</div>
       <div style={{ display: 'flex', gap: 6 }}>{opts.map(([v, l]) => <div key={l} onClick={() => set(v)} style={chip(value === v, { flex: 1 })}>{l}</div>)}</div>
     </div>
-  )
+  ) }
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
       <BackHandler onBack={onClose} />
       <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Certificates" style={{ width: '100%', maxWidth: 360, maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box', background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
         <div style={{ ...h2, marginBottom: 4 }}>Certificates</div>
-        <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', marginBottom: 14, lineHeight: 1.5 }}>One A4 page each, ready to print or save as PDF. A club logo is kept for next time.</div>
+        <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', marginBottom: 14, lineHeight: 1.5 }}>A PDF file with one A4 page each, to print or save. A club logo is kept for next time.</div>
         {row('For', [[1, 'Winners'], [2, 'Top 2'], [3, 'Top 3']], top, setTop)}
         {row('One per', [[true, 'Player'], [false, 'Team']], perPlayer, setPerPlayer)}
         {row('Language', [['de', 'Deutsch'], ['en', 'English']], lang, setLang)}
@@ -202,7 +219,12 @@ function CertificateDialog({ T, onClose }) {
           </div>
         )}
         <input ref={fileRef} type="file" accept="image/*" onChange={onLogoFile} style={{ display: 'none' }} />
-        <div onClick={() => { exportCertificates(T, { top, perPlayer, lang, logo, clubLogo }); onClose() }} style={bigBtn(count > 0, { marginTop: 4 })}>Print {count} certificate{count === 1 ? '' : 's'}</div>
+        {ready ? (
+          <div onClick={() => send(ready)} style={bigBtn(true, { marginTop: 4 })}>Share or save the PDF</div>
+        ) : (
+          <div onClick={count > 0 && !busy ? make : undefined} style={bigBtn(count > 0 && !busy, { marginTop: 4 })}>{busy ? 'Making the PDF…' : 'PDF with ' + count + ' certificate' + (count === 1 ? '' : 's')}</div>
+        )}
+        {ready && <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)', textAlign: 'center', marginTop: 6 }}>Ready. From the share menu you can print it or save it to Files.</div>}
         <div onClick={onClose} style={{ padding: 10, marginTop: 4, color: 'rgba(255,255,255,.6)', fontSize: 13, fontWeight: 600, textAlign: 'center', cursor: 'pointer' }}>Cancel</div>
       </div>
     </div>
