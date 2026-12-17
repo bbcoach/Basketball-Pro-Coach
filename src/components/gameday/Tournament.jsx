@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useApp } from '../../state/store'
 import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
-import { exportTournamentPdf } from '../../lib/reports'
-import { groupLetter, isFinished, matchLabel, nextMatch, placeLabel, playable, playerRecords, ranking, shareText, standings, teamName, teamPlayers, timeFor, winnerOf } from '../../lib/tournament'
+import { exportTournamentPdf, exportCertificates } from '../../lib/reports'
+import { BackHandler } from '../../lib/backNav'
+import { durationText, groupLetter, isFinished, remaining, matchLabel, nextMatch, placeLabel, playable, playerRecords, ranking, shareText, standings, teamName, teamPlayers, timeFor, winnerOf } from '../../lib/tournament'
 import { card, cap, h2, chip, bigBtn } from './ui'
 
 const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
@@ -53,6 +54,7 @@ function Schedule({ T, onOpen }) {
   let lastLabel = null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.4)', padding: '0 4px' }}>Tap a game to score it — or to correct a result afterwards.</div>
       {slots.map((s) => {
         const ms = list.filter((m) => m.slot === s)
         const time = timeFor(T, s)
@@ -141,8 +143,40 @@ function Bracket({ T, onOpen }) {
   )
 }
 
+// Certificates to print: for the winners or the top three, one per team or one
+// per player, in German or English (the people holding them may not read the app's language)
+function CertificateDialog({ T, onClose }) {
+  const rank = ranking(T)
+  const [top, setTop] = useState(3)
+  const [perPlayer, setPerPlayer] = useState(true)
+  const [lang, setLang] = useState(() => (/^de/i.test(navigator.language || '') ? 'de' : 'en'))
+  const teams = rank.filter((g) => g.place <= top).flatMap((g) => g.teams)
+  const count = perPlayer ? teams.reduce((n, id) => n + teamPlayers(T, id).length, 0) : teams.length
+  const row = (label, opts, value, set) => (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ ...cap, marginBottom: 6 }}>{label}</div>
+      <div style={{ display: 'flex', gap: 6 }}>{opts.map(([v, l]) => <div key={l} onClick={() => set(v)} style={chip(value === v, { flex: 1 })}>{l}</div>)}</div>
+    </div>
+  )
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
+      <BackHandler onBack={onClose} />
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Certificates" style={{ width: '100%', maxWidth: 360, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
+        <div style={{ ...h2, marginBottom: 4 }}>Certificates</div>
+        <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', marginBottom: 14, lineHeight: 1.5 }}>One A4 page each, ready to print or save as PDF.</div>
+        {row('For', [[1, 'Winners'], [2, 'Top 2'], [3, 'Top 3']], top, setTop)}
+        {row('One per', [[true, 'Player'], [false, 'Team']], perPlayer, setPerPlayer)}
+        {row('Language', [['de', 'Deutsch'], ['en', 'English']], lang, setLang)}
+        <div onClick={() => { exportCertificates(T, { top, perPlayer, lang }); onClose() }} style={bigBtn(count > 0, { marginTop: 4 })}>Print {count} certificate{count === 1 ? '' : 's'}</div>
+        <div onClick={onClose} style={{ padding: 10, marginTop: 4, color: 'rgba(255,255,255,.6)', fontSize: 13, fontWeight: 600, textAlign: 'center', cursor: 'pointer' }}>Cancel</div>
+      </div>
+    </div>
+  )
+}
+
 function Results({ T, onRestart, onNew }) {
   const { showToast } = useApp()
+  const [certs, setCerts] = useState(false)
   const done = isFinished(T)
   const rank = ranking(T)
   const rec = playerRecords(T).filter((r) => r.w + r.l + r.t > 0)
@@ -198,15 +232,17 @@ function Results({ T, onRestart, onNew }) {
         <div onClick={share} style={chip(false, { flex: 1, minHeight: 44 })}>Share results</div>
         <div onClick={() => exportTournamentPdf(T)} style={chip(false, { flex: 1, minHeight: 44 })}>PDF</div>
       </div>
+      {done && <div onClick={() => setCerts(true)} style={bigBtn(true, { minHeight: 46, fontSize: 14 })}>★ Certificates for the winners</div>}
+      {certs && <CertificateDialog T={T} onClose={() => setCerts(false)} />}
       <div style={{ display: 'flex', gap: 8 }}>
-        <div onClick={onRestart} style={chip(false, { flex: 1, minHeight: 40, fontSize: 12.5, color: 'rgba(255,255,255,.65)' })}>Change teams or format</div>
+        <div onClick={onRestart} style={chip(false, { flex: 1, minHeight: 40, fontSize: 12.5, color: 'rgba(255,255,255,.65)' })}>Back to setup</div>
         <div onClick={onNew} style={chip(false, { flex: 1, minHeight: 40, fontSize: 12.5, color: '#e0806f' })}>New tournament</div>
       </div>
     </div>
   )
 }
 
-export default function Tournament({ T, onOpen, onRestart, onNew, wide }) {
+export default function Tournament({ T, onOpen, onRestart, onNew, onEditTeams, wide }) {
   const [tab, setTab] = useState('schedule')
   const ko = T.format === 'knockout'
   const grp = T.format === 'groups'
@@ -224,11 +260,15 @@ export default function Tournament({ T, onOpen, onRestart, onNew, wide }) {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{T.name}</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 2 }}>
-            {T.teams.length} teams of {T.size}{T.pool.length % T.teams.length ? '+' : ''} · {ko ? 'knockout' : grp ? T.groups + ' groups + final' : 'round robin'} · {played} of {list.length} games played
+            {T.teams.length} teams of {T.size}{T.pool.length % T.teams.length ? '+' : ''} · {ko ? 'knockout' : grp ? T.groups + ' groups + final' : 'round robin'}
+          </div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 1 }}>
+            {played} of {list.length} games played{!finished && remaining(T) > 0 ? <span style={{ color: ACCENT, fontWeight: 700 }}> · about {durationText(remaining(T))} left</span> : null}
           </div>
         </div>
         {nx && <div onClick={() => onOpen(nx.id)} style={bigBtn(true, { minHeight: 42, padding: '0 14px', fontSize: 14 })}>▶ Next game</div>}
         {finished && <div style={{ ...cap, color: ACCENT }}>Finished</div>}
+        <div onClick={onEditTeams} aria-label="Edit teams" style={chip(false, { minHeight: 42, padding: '0 11px', fontSize: 13 })}>✎ Teams</div>
       </div>
       {wide && <div style={{ minWidth: 0, gridColumn: 1, gridRow: 2 }}><Schedule T={T} onOpen={onOpen} /></div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, ...(wide ? { gridColumn: 2, gridRow: 2 } : null) }}>

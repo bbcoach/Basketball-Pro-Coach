@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ACCENT } from '../../state/config'
-import { SIZES, FORMATS, teamPlan, drawTeams, buildMatches, regroup, maxGroups, groupLetter, groupProblem } from '../../lib/tournament'
+import { SIZES, FORMATS, teamPlan, drawTeams, buildMatches, regroup, maxGroups, groupLetter, groupProblem, estimate, durationText } from '../../lib/tournament'
 import { card, cap, h2, chip, bigBtn, input } from './ui'
 
 // Setting a tournament up: who is here, how big the teams are, how it is played,
@@ -51,6 +51,7 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
   // a team into the next group, to even the groups out by hand
   const moveTeam = (id) => setT((t) => ({ ...t, teams: t.teams.map((x) => (x.id === id ? { ...x, group: ((x.group || 0) + 1) % t.groups } : x)) }))
   const groupsMax = maxGroups(plan.teams)
+  const est = estimate(T, plan.teams)
   const problem = T.format === 'groups' ? (plan.teams < 6 ? 'Groups need at least 6 teams (3 in each group).' : drawn ? groupProblem(T) : null) : null
   const rename = (id, name) => setT((t) => ({ ...t, teams: t.teams.map((x) => (x.id === id ? { ...x, name: name.slice(0, 18) } : x)) }))
   const swap = (tid, pid) => {
@@ -127,6 +128,8 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
       <div style={card}>
         <div style={{ ...h2, marginBottom: 10 }}>How is it played?</div>
+        <div style={cap}>Name</div>
+        <input value={T.name} onChange={(e) => patch({ name: e.target.value.slice(0, 40) })} onBlur={() => { if (!T.name.trim()) patch({ name: 'Training tournament' }) }} aria-label="Tournament name" style={{ ...input, width: '100%', margin: '6px 0 12px' }} />
         <div style={cap}>Players per team</div>
         <div style={{ display: 'flex', gap: 6, margin: '6px 0 4px' }}>
           {SIZES.map((n) => <div key={n} onClick={() => patch({ size: n }, true)} style={chip(T.size === n, { flex: 1 })}>{n}v{n}</div>)}
@@ -165,8 +168,17 @@ export default function Setup({ T, setT, roster, others, people, setPeople, onCr
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {stepper('Game length', T.minutes, (v) => patch({ minutes: v }), 2, 40, ' min')}
           {stepper('Changeover', T.gap, (v) => patch({ gap: v }), 0, 10, ' min')}
+          <div style={{ borderRadius: 14, background: est ? 'rgba(232,177,60,.1)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (est ? 'rgba(232,177,60,.45)' : 'rgba(255,255,255,.07)'), padding: '10px 12px' }}>
+            <div style={{ ...cap, color: est ? ACCENT : undefined }}>Estimated time</div>
+            {est ? (
+              <>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', marginTop: 2 }}>about {durationText(est.minutes)}{est.end ? <span style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,.65)' }}> · ends around {est.end}</span> : null}</div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)', marginTop: 2 }}>{est.games} games in {est.slots} time slot{est.slots === 1 ? '' : 's'}{T.courts > 1 ? ' on ' + T.courts + ' courts' : ''} · {T.minutes} min per game + {T.gap} min changeover. Timeouts and breaks not included.</div>
+              </>
+            ) : <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.5)', marginTop: 2 }}>Shows up once there are enough players for this format.</div>}
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ ...cap, flex: 1 }}>First game at (optional)</div>
+            <div style={{ ...cap, flex: 1 }}>First game at (optional, adds clock times)</div>
             <input type="time" value={T.start} onChange={(e) => patch({ start: e.target.value })} aria-label="First game at" style={{ ...input, width: 110, textAlign: 'center' }} />
           </div>
         </div>
