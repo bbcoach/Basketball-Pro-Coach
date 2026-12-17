@@ -218,7 +218,7 @@ export default function Home() {
         <div className="home-card" onClick={openTeams} style={{ ...cardStyle, marginTop: 10 }}>
           <CardIcon glyph="☰" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.2px' }}>My roster</div>
+            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.2px' }}>Teams & roster</div>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,.5)' }}>
               {activeTeam ? activeTeam.name + ' · ' + activeTeam.roster.length + (activeTeam.roster.length === 1 ? ' player' : ' players') + ((activeTeam.coaches || []).length ? ' · ' + activeTeam.coaches.length + (activeTeam.coaches.length === 1 ? ' coach' : ' coaches') : '') + (teams.length > 1 ? ' · ' + teams.length + ' teams' : '') : 'Set up your team roster'}
             </div>
@@ -252,7 +252,7 @@ export default function Home() {
         <div className="home-card" onClick={openAttend} style={{ ...cardStyle, marginTop: 10 }}>
           <CardIcon glyph="☑" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.2px' }}>Training Attendance</div>
+            <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: '.2px' }}>Attendance</div>
             <div style={{ fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,.5)' }}>{sessions.length ? sessions.length + (sessions.length === 1 ? ' session' : ' sessions') + ' tracked' : 'Track who showed up'}</div>
           </div>
         </div>

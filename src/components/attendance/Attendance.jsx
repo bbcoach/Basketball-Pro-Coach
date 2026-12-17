@@ -11,6 +11,7 @@ import { exportAttendancePdf, exportPersonAttendancePdf } from '../../lib/report
 import { fmtDate, plural, todayIso } from '../../lib/dates'
 import { personAttendance, personLabel, markMeta } from '../../lib/attendance'
 import { raised, keycap, chipSurface, field } from '../../theme'
+import { BackHandler } from '../../lib/backNav'
 
 function TimingBadge({ date }) {
   const today = todayIso()
@@ -97,7 +98,8 @@ function SessionOpen() {
           type="time" value={session.time || ''} onChange={(e) => setSessionTime(e.target.value)}
           style={{ flex: 'none', width: 96, ...field() }}
         />
-        <div onClick={backToSessions} style={{ padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>Back</div>
+        <BackHandler onBack={backToSessions} />
+        <div onClick={backToSessions} style={{ padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>‹ Back</div>
       </div>
       {isPast && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', marginBottom: 10, borderRadius: 12, background: locked ? 'rgba(217,132,60,.12)' : 'rgba(91,191,114,.12)', border: '1px solid ' + (locked ? 'rgba(217,132,60,.3)' : 'rgba(91,191,114,.3)') }}>
@@ -205,7 +207,8 @@ function PersonDetail({ person, kind, onBack }) {
             {counts.in} of {plural(counts.total, 'session')} · <span style={{ color: pctColor, fontWeight: 700 }}>{counts.total ? counts.pct + '%' : '–'}</span>
           </div>
         </div>
-        <div onClick={onBack} style={{ flex: 'none', padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>Back</div>
+        <BackHandler onBack={onBack} />
+        <div onClick={onBack} style={{ flex: 'none', padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>‹ Back</div>
       </div>
 
       <ScrollX style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
@@ -331,7 +334,7 @@ export default function Attendance() {
       {attendTab === 'sessions' && (openSession ? <SessionOpen /> : <SessionsTab />)}
       {attendTab === 'roster' && (
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <RosterEditor grow={false} emptyHint="The roster is shared with the stat tracker — add each player once." />
+          <RosterEditor grow={false} emptyHint="The roster is shared with game stats — add each player once." />
           <CoachesEditor emptyHint="Add your coaches to track their training attendance." />
         </div>
       )}

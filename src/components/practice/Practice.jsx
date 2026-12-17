@@ -7,6 +7,7 @@ import Tabs from '../Tabs'
 import PlayPreview from './PlayPreview'
 import { plural } from '../../lib/dates'
 import { raised, keycap, field } from '../../theme'
+import { BackHandler } from '../../lib/backNav'
 
 function planMeta(app, p) {
   const list = app.planDrills(p)
@@ -56,7 +57,8 @@ function PlanOpen() {
           style={{ flex: 1, minWidth: 0, ...field() }}
         />
         <div onClick={() => runPlanCmd(plan.id)} style={{ padding: '9px 12px', borderRadius: 12, ...keycap(), color: '#101012', fontSize: 12, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>Start</div>
-        <div onClick={backToPlans} style={{ padding: '9px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>Back</div>
+        <BackHandler onBack={backToPlans} />
+        <div onClick={backToPlans} style={{ padding: '9px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>‹ Back</div>
       </div>
       <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)', paddingBottom: 8 }}>{list.length} {list.length === 1 ? 'drill' : 'drills'} · {total} min total</div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>

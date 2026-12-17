@@ -13,6 +13,7 @@ import Tournament from './Tournament'
 import { h2 } from './ui'
 import { plural } from '../../lib/dates'
 import { saveJsonItem } from '../../lib/storage'
+import { BackHandler } from '../../lib/backNav'
 
 // Game Day: everything for a training game or a small tournament in one place.
 //   hub        what to do: a quick score, or a tournament (teams, bracket, results)
@@ -95,6 +96,7 @@ function MatchScreen({ T, setT, id, onDone }) {
       <ScoreSurface st={toSt(m)} setSt={setSt} actions={[{ label: m.done ? 'Save result' : 'Finish game', short: m.done ? 'Save' : 'Finish', aria: 'Finish game', primary: true, onClick: finish }]} />
       {tie && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
+          <BackHandler onBack={() => setTie(false)} />
           <div style={{ width: '100%', maxWidth: 320, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
             <div style={{ ...h2 }}>It is a draw</div>
             <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', margin: '6px 0 14px', lineHeight: 1.5 }}>A knockout game needs a winner. Play on (add a point) or choose who goes through.</div>

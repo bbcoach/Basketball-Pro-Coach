@@ -3,6 +3,7 @@ import { useApp } from '../state/store'
 import { downloadBackup, parseBackup, applyBackup } from '../lib/backup'
 import { keycap } from '../theme'
 import { STORAGE_LIMIT, persistenceState, requestPersistence, storageUsage } from '../lib/storage'
+import { BackHandler } from '../lib/backNav'
 
 export default function BackupModal() {
   const { state, closeBackup } = useApp()
@@ -56,6 +57,7 @@ export default function BackupModal() {
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
+      <BackHandler onBack={close} />
       <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Backup</div>
 

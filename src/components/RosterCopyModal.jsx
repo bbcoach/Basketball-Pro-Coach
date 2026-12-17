@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { useApp } from '../state/store'
 import { ACCENT } from '../state/config'
 import { keycap } from '../theme'
+import { useBackHandler } from '../lib/backNav'
 
 // Brings players over from another team's roster, so somebody who plays in
 // more than one age group is entered once and not again for every team.
 // Players already here (the same name) are shown but can't be picked.
 export default function RosterCopyModal({ onClose }) {
+  useBackHandler(onClose)
   const { state, copyRosterPlayers } = useApp()
   const others = state.teams.filter((t) => t.id !== state.activeTeamId)
   const [teamId, setTeamId] = useState(others.length === 1 ? others[0].id : null)

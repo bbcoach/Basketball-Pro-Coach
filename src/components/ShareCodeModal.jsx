@@ -2,6 +2,7 @@ import { useApp } from '../state/store'
 import { ACCENT } from '../state/config'
 import { COND, keycap, field } from '../theme'
 import { download } from '../lib/download'
+import { BackHandler } from '../lib/backNav'
 
 export default function ShareCodeModal() {
   const { state, closeShareCode, showToast } = useApp()
@@ -38,6 +39,7 @@ export default function ShareCodeModal() {
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.74)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
+      <BackHandler onBack={closeShareCode} />
       <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18, boxShadow: '0 24px 60px rgba(0,0,0,.6)' }}>
         <div style={{ fontFamily: COND, fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Share “{title}”</div>
         <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)', margin: '4px 0 12px' }}>Send this code to another coach — they paste it into "Import" on their device.</div>
