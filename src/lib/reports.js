@@ -607,8 +607,8 @@ function bracketHtml(t) {
 // Certificates: one A4 page each, for the teams on the first places (`top`),
 // for every player of those teams or one per team, in German or English.
 const CERT_TEXT = {
-  de: { title: 'Urkunde', place: (n) => n + '. Platz', champ: () => 'Turniersieger', with: 'mit', date: 'Datum', coach: 'Trainer/in', locale: 'de-DE' },
-  en: { title: 'Certificate', place: (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th') + ' place', champ: (team) => (team ? 'Champions' : 'Champion'), with: 'with', date: 'Date', coach: 'Coach', locale: 'en-GB' },
+  de: { title: 'Urkunde', place: (n) => n + '. Platz', champ: () => 'Turniersieger', with: 'mit', locale: 'de-DE' },
+  en: { title: 'Certificate', place: (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th') + ' place', champ: (team) => (team ? 'Champions' : 'Champion'), with: 'with', locale: 'en-GB' },
 }
 const MEDAL = { 1: ACCENT, 2: '#8f969e', 3: '#b0703a' }
 
@@ -635,7 +635,6 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
         ${c.place === 1 ? `<div class="champ">${esc(L.champ(c.team))}</div>` : ''}
         <div class="big">${esc(c.big)}</div>
         <div class="sub">${esc(c.sub)}</div>
-        <div class="sign"><div><span></span>${esc(L.date)}</div><div><span></span>${esc(L.coach)}</div></div>
       </div>
     </section>`
   }
@@ -643,9 +642,9 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
     @page{size:A4 portrait;margin:12mm}
     *{box-sizing:border-box}
     body{margin:0;font-family:'Barlow',Arial,sans-serif;color:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .cert{height:272mm;padding:3mm;border:2.5mm solid var(--c);border-radius:5mm}
+    .cert{height:234mm;padding:3mm;border:2.5mm solid var(--c);border-radius:5mm;break-inside:avoid;page-break-inside:avoid}
     .brk{break-after:page;page-break-after:always}
-    .inner{height:100%;border:.6mm solid var(--c);border-radius:3mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16mm 14mm 14mm}
+    .inner{height:100%;border:.6mm solid var(--c);border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12mm 14mm}
     .logo{width:66px;height:66px;border-radius:18px;background:${MARK_TILE};display:flex;align-items:center;justify-content:center}
     .title{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:64px;letter-spacing:6px;text-transform:uppercase;line-height:1;margin-top:12mm}
     .event{font-size:20px;font-weight:700;margin-top:7mm}
@@ -654,9 +653,6 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
     .champ{font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#777;margin-top:3mm}
     .big{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:50px;text-transform:uppercase;line-height:1.05;margin-top:14mm;max-width:100%;overflow-wrap:anywhere}
     .sub{font-size:16px;color:#555;margin-top:4mm;max-width:100%}
-    .sign{margin-top:auto;width:100%;display:flex;gap:18mm;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px}
-    .sign div{flex:1;display:flex;flex-direction:column;gap:2mm}
-    .sign span{display:block;border-bottom:1px solid #999;height:12mm}
   </style></head><body>${pages.map(page).join('')}</body></html>`
   openReportWindow(html, 'certificates-' + slugOf(t.name || 'tournament') + '.html')
 }
