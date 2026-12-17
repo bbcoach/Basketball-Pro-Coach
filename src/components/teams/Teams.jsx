@@ -4,6 +4,7 @@ import ScreenHeader from '../ScreenHeader'
 import RosterEditor, { RosterTools } from '../RosterEditor'
 import CoachesEditor from '../CoachesEditor'
 import { raised, keycap, field } from '../../theme'
+import { BackHandler } from '../../lib/backNav'
 
 function TeamsList() {
   const { state, selectTeam, newTeam, askRemoveTeam } = useApp()
@@ -52,10 +53,11 @@ function TeamDetail() {
           type="text" value={team.name} onChange={(e) => renameTeam(e.target.value)} placeholder="Team name"
           style={{ flex: 1, minWidth: 0, ...field() }}
         />
-        <div onClick={backToTeamsList} style={{ padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>Back</div>
+        <BackHandler onBack={backToTeamsList} />
+        <div onClick={backToTeamsList} style={{ padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>‹ Back</div>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-        <RosterEditor grow={false} toolsElsewhere emptyHint="Add every player on this team once — the roster is shared with the stat tracker and attendance for this team." />
+        <RosterEditor grow={false} toolsElsewhere emptyHint="Add every player on this team once — the roster is shared with game stats and attendance for this team." />
         <CoachesEditor emptyHint="Add this team's coaches to track their training attendance." />
         {/* a team that already has players keeps its import/export/copy tools at
             the very bottom, under both lists; a new one has them at the top */}
@@ -92,7 +94,7 @@ export default function Teams() {
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
-      <ScreenHeader title="My roster" line={line} onClose={closeTeams} />
+      <ScreenHeader title="Teams & roster" line={line} onClose={closeTeams} />
       {teamsDetail ? <TeamDetail /> : <TeamsList />}
       <RemoveTeamModal />
     </div>

@@ -62,7 +62,7 @@ export default function TodayReminder({ items, today, plans, multiTeam, runPlan,
   const canRun = plan && (plan.items || []).length > 0
   const go = (fn) => { leave(); fn() }
   const sub = [startsText(it.time) || 'today', multiTeam ? it.teamName : '', it.sub].filter(Boolean).join(' · ')
-  const mainLabel = it.kind === 'training' ? 'Attendance' : it.kind === 'game' ? 'Track stats' : 'Schedule'
+  const mainLabel = it.kind === 'training' ? 'Attendance' : it.kind === 'game' ? 'Game stats' : 'Schedule'
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (

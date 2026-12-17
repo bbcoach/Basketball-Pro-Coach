@@ -13,6 +13,7 @@ import PlaysSheet from './modals/PlaysSheet'
 import ShareModal from './modals/ShareModal'
 import ScrollX from '../ScrollX'
 import { NOTE_COLORS, NOTE_SHAPES, TEXT_MAX } from '../../lib/notes'
+import { useBackHandler } from '../../lib/backNav'
 
 // The ︎ (text variation selector) after each icon forces plain
 // glyph rendering instead of a platform color-emoji fallback — without it,
@@ -661,6 +662,7 @@ function FsIcon({ exit, size = 18 }) {
 
 export default function Board() {
   const { state, exitFullScreen, togglePlay, setView3d } = useApp()
+  useBackHandler(exitFullScreen, !!state.fullScreen)
   const { fullScreen, playing, hint, boardNotice } = state
   const use3d = state.view3d && webgl3dSupported()
   // the drawing / label options replace the tool row while one of those tools (or a picked note) is in use

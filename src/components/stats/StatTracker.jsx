@@ -739,7 +739,7 @@ function TwoTeamModal() {
                   {t.name} · {t.roster.length} players
                 </div>
               ))}
-              {!otherTeams.length && <div style={{ padding: '4px 2px', fontSize: 11.5, color: 'rgba(255,255,255,.4)' }}>No other teams to import from — add one under “My roster”.</div>}
+              {!otherTeams.length && <div style={{ padding: '4px 2px', fontSize: 11.5, color: 'rgba(255,255,255,.4)' }}>No other teams to import from — add one under “Teams & roster”.</div>}
               <div onClick={closeImportSheet} style={{ padding: '7px 2px', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.5)', cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
             </div>
           )}
@@ -794,7 +794,7 @@ export default function StatTracker() {
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: landscape ? '16px env(safe-area-inset-right, 0px) 10px env(safe-area-inset-left, 0px)' : 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
-      <ScreenHeader title="Stat tracker" line={gameLine} onClose={closeStats} />
+      <ScreenHeader title="Game stats" line={gameLine} onClose={closeStats} closeLabel={state.statsFrom === 'gameday' ? '‹ Back' : 'Menu'} />
       <Tabs tabs={[['games', 'Games'], ['live', 'Live'], ['roster', 'Roster'], ['box', 'Box score'], ['season', 'Season']]} active={statsTab} onChange={(k) => set({ statsTab: k })} />
       {statsTab === 'games' && <GamesTab />}
       {statsTab === 'live' && (game ? <LiveTab game={game} /> : <NoActiveGame />)}

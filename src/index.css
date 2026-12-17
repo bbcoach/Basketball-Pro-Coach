@@ -349,16 +349,16 @@ input, button, textarea {
    mouse click on a button — text fields still get one either way, because
    browsers always treat typing targets as focus-visible.
 
-   Note this only reaches real form controls. The app's buttons are <div>s
-   with an onClick and no tabindex, so the keyboard cannot land on them at
-   all; giving those a ring is a keyboard-navigation job, not a paint job.
+   The app's buttons are mostly <div>s; lib/a11y.js makes them Tab stops
+   (tabindex, role), so they get the same ring here — only for the keyboard.
 
    Gold, matching every other selection ring in the app now that the
    second accent (a brief turquoise) has been removed. */
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
-button:focus-visible {
+button:focus-visible,
+[data-a11y]:focus-visible {
   outline: 2px solid rgba(232, 177, 60, 0.85) !important;
   outline-offset: 2px;
   border-color: rgba(232, 177, 60, 0.5) !important;

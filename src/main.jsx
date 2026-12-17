@@ -12,6 +12,7 @@ import './index.css'
 import App from './App.jsx'
 import CrashScreen from './components/CrashScreen'
 import { asksBeforePersisting, requestPersistence } from './lib/storage'
+import { installA11y } from './lib/a11y'
 import { registerSW } from 'virtual:pwa-register'
 // Side-effect import: attaches the `beforeinstallprompt` listener as early
 // as possible, before React even mounts, so the event isn't missed.
@@ -128,6 +129,9 @@ if (!isIOS) {
 // lib/storage.js). Chrome, Edge and Safari decide silently; Firefox would
 // interrupt with a prompt, so there it waits for the button in Backup.
 if (!asksBeforePersisting()) requestPersistence()
+
+// keyboard and screen-reader access for the app's tap targets (lib/a11y.js)
+installA11y()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

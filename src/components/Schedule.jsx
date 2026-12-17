@@ -7,6 +7,7 @@ import { downloadIcs, parseIcs } from '../lib/ics'
 import { fetchSchedule, gamesForTeam, SOURCES } from '../lib/scheduleImport'
 import { fmtDate, todayIso } from '../lib/dates'
 import { raised, keycap, field, centred } from '../theme'
+import { useBackHandler } from '../lib/backNav'
 
 const KIND_META = {
   training: { icon: '☑', color: '#5bbf72', label: 'Training' },
@@ -56,6 +57,8 @@ export default function Schedule() {
     else clearForm()
     setPanel(null)
   }
+  // the back gesture closes the add menu or the form first
+  useBackHandler(closePanel, !!panel || formOpen)
   const pickKind = (k) => { clearForm(); set({ evKind: k }); setPanel('form') }
   // Editing starts from a row further down the list; bring the form into view.
   useEffect(() => {

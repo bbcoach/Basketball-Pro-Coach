@@ -5,6 +5,7 @@ import { encodeFrames, collectFrame, decodeFrames } from '../lib/transfer'
 import { encodeQr, decodeQrFrame } from '../lib/qr'
 import { generateSyncKey, pushToCloud, pullFromCloud, deleteFromCloud, loadSyncKey, saveSyncKey, clearSyncKey } from '../lib/cloudSync'
 import { keycap, field, centred } from '../theme'
+import { useBackHandler } from '../lib/backNav'
 
 // How long one QR code stays on screen before the sender cycles to the
 // next one. A real camera reads far faster than this — the ceiling here is
@@ -124,6 +125,7 @@ export default function DeviceSyncModal() {
 
   const reset = () => { attemptRef.current++; setError(''); setPending(null); setFrames(null); setFrameIdx(0); setPulledFromCloud(false); setJoinInput(''); setMode('choose') }
   const close = () => { reset(); closeSync() }
+  useBackHandler(close)
   const fail = (attempt, msg) => { if (attempt !== attemptRef.current) return; setError(msg); setMode('error') }
 
   // ── sending: prepare the frames, then just cycle through them ──

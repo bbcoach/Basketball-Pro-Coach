@@ -2,6 +2,7 @@ import { useApp } from '../state/store'
 import { INFO } from '../lib/content'
 import { COND } from '../theme'
 import Logo from './Logo'
+import { BackHandler } from '../lib/backNav'
 
 export default function InfoOverlay() {
   const { state, closeInfo } = useApp()
@@ -9,6 +10,7 @@ export default function InfoOverlay() {
   if (!info) return null
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 98, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: 'var(--safe-top) 24px calc(var(--safe-bottom) + 6px)' }}>
+      <BackHandler onBack={closeInfo} />
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <div onClick={closeInfo} style={{ cursor: 'pointer' }}>

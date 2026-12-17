@@ -1,9 +1,12 @@
 import { TEAM_NAME } from '../state/config'
 import { COND, goldText } from '../theme'
+import { useBackHandler } from '../lib/backNav'
 import Logo from './Logo'
 
 // `action` is an optional extra button shown left of Menu.
 export default function ScreenHeader({ title, line, onClose, closeLabel = 'Menu', style, action }) {
+  // the system back gesture does what this header's own button does
+  useBackHandler(onClose)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, padding: '0 18px 10px', ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
