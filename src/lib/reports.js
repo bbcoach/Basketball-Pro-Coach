@@ -122,7 +122,9 @@ function reportFooter() {
 function openReportWindow(html, fallbackName) {
   try {
     const iframe = document.createElement('iframe')
-    iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:0'
+    // A4 size (at 96 dpi), still off-screen: Safari on iOS lays the printout out at the
+    // frame's own width and then scales it to the paper, so a 1px frame came out too big
+    iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:794px;height:1123px;border:0'
     document.body.appendChild(iframe)
     const doc = iframe.contentDocument
     doc.open(); doc.write(html); doc.close()
@@ -625,7 +627,7 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
   if (!pages.length) return
   const page = (c, i) => {
     const col = MEDAL[c.place] || '#777'
-    return `<section class="cert${i < pages.length - 1 ? ' brk' : ''}" style="--c:${col}">
+    return `<section class="cert${i < pages.length - 1 ? ' brk' : ''}" style="--c:${col}"><div class="frame">
       <div class="inner">
         <div class="logo">${markSvg(54)}</div>
         <div class="title">${esc(L.title)}</div>
@@ -636,13 +638,17 @@ export function exportCertificates(t, { top = 3, perPlayer = true, lang = 'de' }
         <div class="big">${esc(c.big)}</div>
         <div class="sub">${esc(c.sub)}</div>
       </div>
-    </section>`
+    </div></section>`
   }
   const html = `<!doctype html><html lang="${lang}"><head>${reportHead(L.title + ' · ' + t.name)}<style>
     @page{size:A4 portrait;margin:12mm}
     *{box-sizing:border-box}
     body{margin:0;font-family:'Barlow',Arial,sans-serif;color:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .cert{height:234mm;padding:3mm;border:2.5mm solid var(--c);border-radius:5mm;break-inside:avoid;page-break-inside:avoid}
+    /* The frame's height follows its width (padding-top is a share of the width), not a
+       fixed length: Safari on iOS scales the whole page to its own print margins, so a
+       height in mm came out taller than the paper. 136 % fits A4 with any usual margins. */
+    .cert{position:relative;width:100%;padding-top:136%;break-inside:avoid;page-break-inside:avoid}
+    .frame{position:absolute;inset:0;padding:3mm;border:2.5mm solid var(--c);border-radius:5mm}
     .brk{break-after:page;page-break-after:always}
     .inner{height:100%;border:.6mm solid var(--c);border-radius:3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12mm 14mm}
     .logo{width:66px;height:66px;border-radius:18px;background:${MARK_TILE};display:flex;align-items:center;justify-content:center}
