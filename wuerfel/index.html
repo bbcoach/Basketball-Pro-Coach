@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Würfel</title>
+<meta name="claude:search" content="Eine Würfel-App mit ein bis sechs sechsseitigen Würfeln. Anzahl wählen, antippen oder Leertaste drücken, Augensumme ablesen. Dice roller.">
+<style>
+  :root { --bg:#f4f1ea; --text:#1f2328; --die:#fff; --pip:#1f2328; --accent:#b8440f; --on-accent:#fff; --line:#d8d2c4; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#16181c; --text:#eceae4; --die:#eceae4; --pip:#16181c; --accent:#f07a3c; --on-accent:#16181c; --line:#383c44; }
+  }
+  :root[data-theme="dark"] { --bg:#16181c; --text:#eceae4; --die:#eceae4; --pip:#16181c; --accent:#f07a3c; --on-accent:#16181c; --line:#383c44; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; padding:16px; gap:16px; }
+  h1 { margin:0; font-size:1.4rem; }
+  button { font:inherit; cursor:pointer; touch-action:manipulation; }
+  button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+  .count { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .count button { width:44px; height:44px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--text); }
+  .count button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:700; }
+  #table { flex:1; width:100%; max-width:420px; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:20px; border:0; background:transparent; padding:0; }
+  .die { width:100px; height:100px; padding:14px; border-radius:20px; background:var(--die); box-shadow:0 6px 0 var(--line); display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); }
+  .die i { width:16px; height:16px; border-radius:50%; background:var(--pip); place-self:center; }
+  .rolling .die { animation:shake .15s linear infinite; }
+  @keyframes shake { 25% { transform:rotate(8deg) translateY(-4px); } 75% { transform:rotate(-8deg) translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .rolling .die { animation:none; } }
+  #sum { font-size:2rem; font-weight:700; font-variant-numeric:tabular-nums; min-height:1.3em; }
+  #roll { width:100%; max-width:420px; padding:18px; border:0; border-radius:14px; background:var(--accent); color:var(--on-accent); font-size:1.25rem; font-weight:700; }
+</style>
+</head>
+<body>
+<h1>Würfel</h1>
+<div class="count" id="count" role="group" aria-label="Anzahl der Würfel"></div>
+<button id="table" type="button" aria-label="Würfeln"></button>
+<div id="sum" aria-live="polite"></div>
+<button id="roll" type="button">Würfeln</button>
+<script>
+  // Felder im 3×3-Raster (0–8), die je Augenzahl einen Punkt tragen
+  const PIPS = [[4], [2,6], [2,4,6], [0,2,6,8], [0,2,4,6,8], [0,2,3,5,6,8]];
+  const $ = id => document.getElementById(id);
+  let values = [1, 1];
+  let timer = null;
+
+  try {
+    const n = Number(localStorage.getItem('wuerfel-anzahl'));
+    if (n >= 1 && n <= 6) values = Array(n).fill(1);
+  } catch {}
+
+  // gleichverteilt 1–6: Bytes ab 252 verwerfen, sonst wären 1–4 häufiger
+  function d6() {
+    const b = new Uint8Array(1);
+    do crypto.getRandomValues(b); while (b[0] >= 252);
+    return b[0] % 6 + 1;
+  }
+
+  function draw(showSum) {
+    $('table').replaceChildren(...values.map(v => {
+      const die = document.createElement('span');
+      die.className = 'die';
+      for (let cell = 0; cell < 9; cell++) {
+        const s = document.createElement(PIPS[v - 1].includes(cell) ? 'i' : 'b');
+        die.append(s);
+      }
+      return die;
+    }));
+    const total = values.reduce((a, b) => a + b, 0);
+    $('sum').textContent = showSum ? 'Summe: ' + total : '';
+    $('table').setAttribute('aria-label', showSum ? 'Gewürfelt: ' + values.join(', ') + '. Erneut würfeln' : 'Würfeln');
+  }
+
+  function roll() {
+    if (timer) return;
+    let ticks = 8;
+    $('table').classList.add('rolling');
+    timer = setInterval(() => {
+      values = values.map(d6);
+      const done = --ticks === 0;
+      if (done) {
+        clearInterval(timer);
+        timer = null;
+        $('table').classList.remove('rolling');
+      }
+      draw(done);
+    }, 70);
+  }
+
+  function setCount(n) {
+    clearInterval(timer);
+    timer = null;
+    $('table').classList.remove('rolling');
+    values = Array(n).fill(1);
+    try { localStorage.setItem('wuerfel-anzahl', n); } catch {}
+    [...$('count').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n - 1));
+    draw(false);
+  }
+
+  for (let n = 1; n <= 6; n++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = n;
+    b.onclick = () => setCount(n);
+    $('count').append(b);
+  }
+  $('roll').onclick = roll;
+  $('table').onclick = roll;
+  // Leertaste überall; auf fokussierten Knöpfen übernimmt der Browser den Klick
+  addEventListener('keydown', e => {
+    if (e.code === 'Space' && !e.repeat && !e.target.closest('button')) { e.preventDefault(); roll(); }
+  });
+  setCount(values.length);
+</script>
+</body>
+</html>
