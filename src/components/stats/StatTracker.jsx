@@ -4,7 +4,7 @@ import ScrollX from '../ScrollX'
 import { ACCENT } from '../../state/config'
 import ScreenHeader from '../ScreenHeader'
 import Tabs from '../Tabs'
-import RosterEditor from '../RosterEditor'
+import RosterLink from '../RosterLink'
 import ActionHint from '../ActionHint'
 import { STAT_DEFS, STAT_LABEL, tallyFor, teamTally, OPP_ID, OPP_DEFS, oppPts, gameScore, seasonRecord, gamesPlayed, playedIn } from '../../lib/stats'
 import { COND, raised, keycap, chipSurface, field, centred } from '../../theme'
@@ -61,7 +61,7 @@ function gameTitle(g) {
 }
 
 function GamesTab() {
-  const { state, newGame, openGame, removeGame, askConfirm } = useApp()
+  const { state, newGame, openGame, removeGame, askConfirm, openRoster } = useApp()
   const { games } = state
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
@@ -96,6 +96,7 @@ function GamesTab() {
         })}
         {!games.length && <div style={{ padding: '12px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>{tx('No games yet — start a new game or free play above. Past games stay here so you can pull them up again later.')}</div>}
       </div>
+      {state.roster.length > 0 ? <RosterLink from="stats" style={{ marginTop: 10 }} /> : <div style={{ marginTop: 10 }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => openRoster('stats')} /></div>}
     </div>
   )
 }
@@ -320,7 +321,7 @@ function LastActionBar({ lastAction, selPlayer, undoStat }) {
 }
 
 function LiveTab({ game }) {
-  const { state, set, selectStatPlayer, toggleCourt, logStat, undoStat } = useApp()
+  const { state, openRoster, selectStatPlayer, toggleCourt, logStat, undoStat } = useApp()
   const { roster, selPlayer } = state
   const { log, onCourt } = game
   const landscape = useLandscape()
@@ -332,7 +333,7 @@ function LiveTab({ game }) {
   const promptText = !selPlayer ? tx('Select a player above to start logging') : tx('On the bench — tap the OFF badge in his row to sub him in')
 
   let lastAction
-  if (!selPlayer) lastAction = players.length ? tx('Select a player, then tap a stat') : tx('Add players under “Roster” first')
+  if (!selPlayer) lastAction = players.length ? tx('Select a player, then tap a stat') : tx('Add players to the roster first')
   else if (onCourt.indexOf(selPlayer) < 0) {
     const bp = players.find((x) => x.id === selPlayer)
     lastAction = tx('{0} is on the bench — tap the OFF badge to sub him in', bp ? (bp.num ? '#' + bp.num + ' ' : '') + bp.name : tx('This player'))
@@ -373,7 +374,7 @@ function LiveTab({ game }) {
           ) : (
             <PlayerColumn players={players} onCourt={onCourt} style={{ flex: 1, minWidth: 0, minHeight: 92, overflowY: 'auto' }} {...rowProps} />
           )}
-          {!players.length && <div style={{ padding: '10px 2px' }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} /></div>}
+          {!players.length && <div style={{ padding: '10px 2px' }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => openRoster('stats')} /></div>}
           <div style={{ flex: '0 0 260px', display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {promptOpen ? <div style={{ flex: 1, minWidth: 0 }}><PromptHint text={promptText} /></div> : <div style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'rgba(255,255,255,.45)', overflow: 'hidden' }}>{lastAction}</div>}
@@ -416,7 +417,7 @@ function LiveTab({ game }) {
         // region can get squeezed down to a sliver, clipping this hint to
         // just its top edge instead of showing it. A plain block always
         // renders at its full height.
-        <div style={{ padding: '10px 18px' }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} /></div>
+        <div style={{ padding: '10px 18px' }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => openRoster('stats')} /></div>
       )}
 
       {promptOpen && <div style={{ margin: '0 18px 8px' }}><PromptHint text={promptText} /></div>}
@@ -483,7 +484,7 @@ function BoxTable({ players, log, title, game, setPlayedFlag }) {
 }
 
 function BoxTab({ game }) {
-  const { state, set, askReset, showToast, setPlayedFlag } = useApp()
+  const { state, openRoster, askReset, showToast, setPlayedFlag } = useApp()
   const { roster } = state
   const { log } = game
   const players = gamePlayers(roster, game)
@@ -518,7 +519,7 @@ function BoxTab({ game }) {
       ) : (
         // Not inside the flex:1/overflow:auto region above — that can get
         // squeezed to a sliver on a short screen, clipping this hint.
-        <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} />
+        <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => openRoster('stats')} />
       )}
       <div style={{ display: 'flex', gap: 6, paddingTop: 12 }}>
         <div onClick={() => { exportBoxPdf(players, log, TEAM_NAME, game); showToast(tx('Opening PDF…')) }} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>PDF</div>
@@ -613,7 +614,7 @@ function SeasonPdfPicker({ withData, picked, setPicked, onCreate, onClose }) {
 }
 
 function SeasonTab() {
-  const { state, set, showToast } = useApp()
+  const { state, openRoster, showToast } = useApp()
   const { roster } = state
   const [pdfPick, setPdfPick] = useState(null) // the chosen column ids while the picker is open
   // Free play games are just practice reps, not part of the season record —
@@ -643,7 +644,7 @@ function SeasonTab() {
       ) : (
         // Not inside the flex:1/overflow:auto region above — that can get
         // squeezed to a sliver on a short screen, clipping this hint.
-        <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} />
+        <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => openRoster('stats')} />
       )}
       <div style={{ display: 'flex', gap: 6, paddingTop: 12 }}>
         <div onClick={() => setPdfPick(seasonColsWithData(roster, games))} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>PDF</div>
@@ -784,10 +785,9 @@ export default function StatTracker() {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: landscape ? '16px env(safe-area-inset-right, 0px) 10px env(safe-area-inset-left, 0px)' : 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
       <ScreenHeader title={tx('Game stats')} line={gameLine} onClose={closeStats} closeLabel={state.statsFrom === 'gameday' ? tx('‹ Back') : tx('Menu')} />
-      <Tabs tabs={[['games', tx('Games')], ['live', tx('Live')], ['roster', tx('Roster')], ['box', tx('Box score')], ['season', tx('Season')]]} active={statsTab} onChange={(k) => set({ statsTab: k })} />
+      <Tabs tabs={[['games', tx('Games')], ['live', tx('Live')], ['box', tx('Box score')], ['season', tx('Season')]]} active={statsTab} onChange={(k) => set({ statsTab: k })} />
       {statsTab === 'games' && <GamesTab />}
-      {statsTab === 'live' && (game ? <LiveTab game={game} /> : <NoActiveGame />)}
-      {statsTab === 'roster' && <RosterEditor emptyHint={tx('Add every player once — the roster stays on this device for all games.')} />}
+      {(statsTab === 'live' || statsTab === 'roster') && (game ? <LiveTab game={game} /> : <NoActiveGame />)}
       {statsTab === 'box' && (game ? <BoxTab game={game} /> : <NoActiveGame />)}
       {statsTab === 'season' && <SeasonTab />}
       <ResetModal />

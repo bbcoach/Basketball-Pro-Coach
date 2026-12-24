@@ -93,7 +93,7 @@ export default function Teams() {
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
-      <ScreenHeader title={tx('Teams & roster')} line={line} onClose={closeTeams} />
+      <ScreenHeader title={tx('Teams & roster')} line={line} onClose={closeTeams} closeLabel={state.teamsFrom ? tx('‹ Back') : tx('Menu')} />
       {teamsDetail ? <TeamDetail /> : <TeamsList />}
       <RemoveTeamModal />
     </div>
