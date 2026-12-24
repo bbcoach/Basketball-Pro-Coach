@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 export const STAT_DEFS = [
   { k: 'fg2m', label: '2 PT', sub: 'made', pos: true },
   { k: 'fg2a', label: '2 PT', sub: 'miss' },
@@ -35,8 +36,8 @@ const OPP_VALUE = {}
 OPP_DEFS.forEach((o) => { OPP_VALUE[o.k] = o.v })
 
 export const STAT_LABEL = {}
-STAT_DEFS.forEach((s) => { STAT_LABEL[s.k] = s.label + ' ' + s.sub })
-OPP_DEFS.forEach((o) => { STAT_LABEL[o.k] = 'opponent ' + o.v + (o.v === 1 ? ' point' : ' points') })
+STAT_DEFS.forEach((s) => { s.sub = tx(s.sub); STAT_LABEL[s.k] = s.label + ' ' + s.sub })
+OPP_DEFS.forEach((o) => { STAT_LABEL[o.k] = tx('opponent {0} {0|point|points}', o.v) })
 
 export function oppPts(log) {
   let n = 0

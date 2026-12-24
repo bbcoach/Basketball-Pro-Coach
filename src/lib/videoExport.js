@@ -16,6 +16,7 @@ import {
 } from './board-geometry'
 import { ACCENT, SHOW_NUMBERS } from '../state/config'
 import { ROUTE_ORDER, ROUTE_LABELS, routeCss } from '../board3d/routeColors'
+import { tx } from './i18n'
 
 function esc(v) {
   return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -179,7 +180,7 @@ function svgToImage(svgMarkup) {
     const url = URL.createObjectURL(blob)
     const img = new Image()
     img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not render a video frame.')) }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tx('Could not render a video frame.'))) }
     img.src = url
   })
 }
@@ -262,7 +263,7 @@ function drawEndCard(ctx, mark, W, H, alpha) {
   ctx.fillText('BASKETBALL PRO COACH', W / 2, cy + 30)
   ctx.font = `600 18px ${COND_FONT}`
   ctx.fillStyle = 'rgba(255,255,255,.55)'
-  ctx.fillText('DRAW · ANIMATE · SHARE YOUR PLAYS', W / 2, cy + 72)
+  ctx.fillText(tx('DRAW · ANIMATE · SHARE YOUR PLAYS'), W / 2, cy + 72)
   ctx.font = `700 28px ${COND_FONT}`
   ctx.fillStyle = goldFill(ctx, cy + 100, cy + 140)
   ctx.fillText(SITE, W / 2, cy + 120)
@@ -303,7 +304,7 @@ export async function renderPlayVideo(play, { fps = 30, speed = 1, onProgress } 
   const outH = Math.round((outW * (vbH / vbW)) / 2) * 2 // even height — codecs expect it
 
   const codec = await getFirstEncodableVideoCodec(['avc', 'vp9'], { width: outW, height: outH, frameRate: fps })
-  if (!codec) throw new Error("This device can't encode video in the browser.")
+  if (!codec) throw new Error(tx('This device can\'t encode video in the browser.'))
 
   const canvas = document.createElement('canvas')
   canvas.width = outW
@@ -364,7 +365,7 @@ export async function renderPlayVideo3d(play, { fps = 30, speed = 1, wide = fals
   const totalFrames = endStart + Math.round(END_CARD * fps)
 
   const codec = await getFirstEncodableVideoCodec(['avc', 'vp9'], { width: outW, height: outH, frameRate: fps })
-  if (!codec) throw new Error("This device can't encode video in the browser.")
+  if (!codec) throw new Error(tx('This device can\'t encode video in the browser.'))
 
   const { createBoard3D } = await import('../board3d/Board3D')
   const host = document.createElement('div')

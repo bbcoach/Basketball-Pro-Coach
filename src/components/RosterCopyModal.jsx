@@ -3,6 +3,7 @@ import { useApp } from '../state/store'
 import { ACCENT } from '../state/config'
 import { keycap } from '../theme'
 import { useBackHandler } from '../lib/backNav'
+import { tx } from '../lib/i18n'
 
 // Brings players over from another team's roster, so somebody who plays in
 // more than one age group is entered once and not again for every team.
@@ -32,10 +33,8 @@ export default function RosterCopyModal({ onClose }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
       <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Copy from team</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 12px', lineHeight: 1.5 }}>
-          Pick players from another team. They keep their number, contact details and photo; games and attendance stay with the other team.
-        </div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('Copy from team')}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 12px', lineHeight: 1.5 }}>{tx('Pick players from another team. They keep their number, contact details and photo; games and attendance stay with the other team.')}</div>
         {others.length > 1 && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 10 }}>
             {others.map((t) => <div key={t.id} onClick={() => chooseTeam(t.id)} style={chip(t.id === teamId)}>{t.name}</div>)}
@@ -44,7 +43,7 @@ export default function RosterCopyModal({ onClose }) {
         {team && (
           <>
             {canPick.length > 0 && (
-              <div onClick={toggleAll} style={{ fontSize: 11.5, fontWeight: 600, color: ACCENT, cursor: 'pointer', paddingBottom: 8 }}>{allPicked ? 'Select none' : 'Select all'}</div>
+              <div onClick={toggleAll} style={{ fontSize: 11.5, fontWeight: 600, color: ACCENT, cursor: 'pointer', paddingBottom: 8 }}>{allPicked ? tx('Select none') : tx('Select all')}</div>
             )}
             <div style={{ maxHeight: 230, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 14 }}>
               {team.roster.map((p) => {
@@ -57,21 +56,21 @@ export default function RosterCopyModal({ onClose }) {
                     <div style={{ width: 24, flex: 'none', textAlign: 'center', fontSize: 12, fontWeight: 700, color: p.num ? ACCENT : 'rgba(255,255,255,.3)' }}>{p.num || '–'}</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 12.5, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                      {taken && <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.45)', marginTop: 1 }}>Already on this roster</div>}
-                      {clash && <div style={{ fontSize: 10.5, color: '#d98a6a', marginTop: 1 }}>Number {p.num} is taken here — will be left blank</div>}
+                      {taken && <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.45)', marginTop: 1 }}>{tx('Already on this roster')}</div>}
+                      {clash && <div style={{ fontSize: 10.5, color: '#d98a6a', marginTop: 1 }}>{tx('Number {0} is taken here — will be left blank', p.num)}</div>}
                     </div>
                   </div>
                 )
               })}
-              {!team.roster.length && <div style={{ fontSize: 12, color: 'rgba(255,255,255,.4)', padding: '4px 2px' }}>This team has no players yet.</div>}
+              {!team.roster.length && <div style={{ fontSize: 12, color: 'rgba(255,255,255,.4)', padding: '4px 2px' }}>{tx('This team has no players yet.')}</div>}
             </div>
           </>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div onClick={picked.size ? confirm : undefined} style={{ padding: 11, borderRadius: 12, ...(picked.size ? keycap() : { background: 'rgba(255,255,255,.07)' }), color: picked.size ? '#101012' : 'rgba(255,255,255,.35)', fontSize: 13, fontWeight: 700, cursor: picked.size ? 'pointer' : 'default', textAlign: 'center' }}>
-            {picked.size ? 'Copy ' + picked.size + (picked.size === 1 ? ' player' : ' players') : team ? 'Pick players to copy' : 'Pick a team'}
+            {picked.size ? tx('Copy {0} {0|player|players}', picked.size) : team ? tx('Pick players to copy') : tx('Pick a team')}
           </div>
-          <div onClick={onClose} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
+          <div onClick={onClose} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Cancel')}</div>
         </div>
       </div>
     </div>

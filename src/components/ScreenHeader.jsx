@@ -2,9 +2,10 @@ import { TEAM_NAME } from '../state/config'
 import { COND, goldText } from '../theme'
 import { useBackHandler } from '../lib/backNav'
 import Logo from './Logo'
+import { tx } from '../lib/i18n'
 
 // `action` is an optional extra button shown left of Menu.
-export default function ScreenHeader({ title, line, onClose, closeLabel = 'Menu', style, action }) {
+export default function ScreenHeader({ title, line, onClose, closeLabel = tx('Menu'), style, action }) {
   // the system back gesture does what this header's own button does
   useBackHandler(onClose)
   return (

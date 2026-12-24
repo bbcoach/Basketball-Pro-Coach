@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Cloud sync, opt-in and end-to-end encrypted: one Worker + KV pair that
 // stores nothing its operator (or Cloudflare, or anyone reading its logs)
 // can turn back into a team. A single random "sync key" — generated once on
@@ -82,7 +83,7 @@ export async function pushToCloud(masterKey, data) {
     method: 'PUT',
     body: await encryptForCloud(masterKey, data),
   })
-  if (!res.ok) throw new Error('Sync upload failed (' + res.status + ')')
+  if (!res.ok) throw new Error(tx('Sync upload failed ({0})', res.status))
 }
 
 // null means "nothing synced yet for this key" (a fresh key, or a first
@@ -91,7 +92,7 @@ export async function pushToCloud(masterKey, data) {
 export async function pullFromCloud(masterKey) {
   const res = await fetch(`${WORKER_URL}/${await lookupKeyFor(masterKey)}`)
   if (res.status === 404) return null
-  if (!res.ok) throw new Error('Sync download failed (' + res.status + ')')
+  if (!res.ok) throw new Error(tx('Sync download failed ({0})', res.status))
   return decryptFromCloud(masterKey, new Uint8Array(await res.arrayBuffer()))
 }
 

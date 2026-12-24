@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../state/store'
 import { actsOf, stepAtTime } from '../../lib/board-geometry'
 import { ROUTE_ORDER, ROUTE_LABELS, routeCss } from '../../board3d/routeColors'
+import { tx } from '../../lib/i18n'
 
 // The 3D view of the board. It shows the same play the 2D court does, driven
 // by the same time (state.t): playing, scrubbing and the step chips all work
@@ -77,7 +78,7 @@ export default function Court3D() {
   useEffect(() => { if (view.current) view.current.setQuality(state.quality3d) }, [state.quality3d])
   useEffect(() => { if (view.current) view.current.render(state.t) }, [state.t, status])
 
-  const note = status === 'loading' ? 'Loading 3D…' : status === 'error' ? "3D view isn't available on this device" : null
+  const note = status === 'loading' ? tx('Loading 3D…') : status === 'error' ? tx('3D view isn\'t available on this device') : null
   return (
     <div ref={host} style={{ position: 'relative', flex: 1, minWidth: 0, minHeight: 0, borderRadius: 10, overflow: 'hidden', background: '#0e0e10' }}>
       {status === 'ready' && !state.fullScreen && <RouteKey style={{ left: 8, top: 8, right: 8 }} />}

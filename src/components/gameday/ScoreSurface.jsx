@@ -3,6 +3,7 @@ import { ACCENT } from '../../state/config'
 import { COND } from '../../theme'
 import { useLandscape } from '../../lib/useLandscape'
 import { playDrillAlert, unlockDrillAlert } from '../../lib/drillAlert'
+import { tx } from '../../lib/i18n'
 
 // The score and the clock of one game: two big counters (+1 +2 +3 −1) and a
 // countdown. Used for the quick score and for every match of a tournament;
@@ -24,21 +25,21 @@ function Panel({ side, name, sub, score, lead, tie, onName, onAdd, landscape }) 
     <div style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: landscape ? 6 : 10, padding: landscape ? '8px 10px 10px' : '8px 14px 12px', borderRadius: 22, background: 'rgba(255,255,255,.04)', border: '2px solid ' + (lead ? mine : 'rgba(255,255,255,.08)'), boxSizing: 'border-box' }}>
       {onName ? (
         <input
-          value={name} maxLength={14} onChange={(e) => onName(e.target.value)} onFocus={(e) => e.target.select()} aria-label={'Name of ' + (side === 'a' ? 'team A' : 'team B')}
+          value={name} maxLength={14} onChange={(e) => onName(e.target.value)} onFocus={(e) => e.target.select()} aria-label={tx('Name of {0}', side === 'a' ? tx('team A') : tx('team B'))}
           style={{ ...nameStyle, background: 'transparent', border: 'none', outline: 'none', padding: 0, width: '100%' }}
         />
       ) : (
-        <div aria-label={'Name of ' + (side === 'a' ? 'team A' : 'team B')} style={{ ...nameStyle, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
+        <div aria-label={tx('Name of {0}', side === 'a' ? tx('team A') : tx('team B'))} style={{ ...nameStyle, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
       )}
       {sub ? <div style={{ textAlign: 'center', fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.55)', marginTop: -4, flex: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div> : null}
       <div
-        onClick={() => onAdd(1)} role="button" aria-label={'Score of ' + name} className="sb-score"
+        onClick={() => onAdd(1)} role="button" aria-label={tx('Score of {0}', name)} className="sb-score"
         style={{ flex: 1, minHeight: 0, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: COND, fontWeight: 800, lineHeight: 1, color: tie || lead ? '#fff' : 'rgba(255,255,255,.62)', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'manipulation', overflow: 'hidden' }}
       >
         <span className="sb-num">{score}</span>
       </div>
       <div style={{ display: 'flex', gap: landscape ? 5 : 8 }}>
-        <div onClick={() => onAdd(-1)} aria-label="Minus one" style={{ ...chip(false), flex: 0.8 }}>−1</div>
+        <div onClick={() => onAdd(-1)} aria-label={tx('Minus one')} style={{ ...chip(false), flex: 0.8 }}>−1</div>
         <div onClick={() => onAdd(1)} style={chip(true)}>+1</div>
         <div onClick={() => onAdd(2)} style={chip(false)}>+2</div>
         <div onClick={() => onAdd(3)} style={chip(false)}>+3</div>
@@ -94,19 +95,19 @@ export function ScoreSurface({ st, setSt, editNames, actions = [] }) {
   const onNameB = editNames ? (v) => setSt((x) => ({ ...x, nameB: v })) : null
   const panelA = <Panel side="a" name={st.nameA} sub={st.subA} score={st.a} lead={!tie && st.a > st.b} tie={tie} onName={onNameA} onAdd={add('a')} landscape={landscape} />
   const panelB = <Panel side="b" name={st.nameB} sub={st.subB} score={st.b} lead={!tie && st.b > st.a} tie={tie} onName={onNameB} onAdd={add('b')} landscape={landscape} />
-  const timeEl = <div aria-label="Time left" style={{ textAlign: 'center', fontFamily: COND, fontWeight: 800, fontSize: landscape ? 60 : 68, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: left === 0 ? '#ff5d4a' : running && left <= 10 ? ACCENT : '#fff' }}>{mmss(left)}</div>
+  const timeEl = <div aria-label={tx('Time left')} style={{ textAlign: 'center', fontFamily: COND, fontWeight: 800, fontSize: landscape ? 60 : 68, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: left === 0 ? '#ff5d4a' : running && left <= 10 ? ACCENT : '#fff' }}>{mmss(left)}</div>
   const startBtn = (
-    <div onClick={running ? pause : start} role="button" style={{ flex: 1, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: running ? 'rgba(255,255,255,.1)' : ACCENT, color: running ? '#fff' : '#101012', fontSize: 15, fontWeight: 800, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' }}>{running ? '❙❙ Pause' : left === 0 ? '▶ Restart' : left < st.dur ? '▶ Resume' : '▶ Start'}</div>
+    <div onClick={running ? pause : start} role="button" style={{ flex: 1, height: 46, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: running ? 'rgba(255,255,255,.1)' : ACCENT, color: running ? '#fff' : '#101012', fontSize: 15, fontWeight: 800, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation' }}>{running ? tx('❙❙ Pause') : left === 0 ? tx('▶ Restart') : left < st.dur ? tx('▶ Resume') : tx('▶ Start')}</div>
   )
   const small = landscape ? { flex: 1, width: 'auto' } : null
-  const minus = <div onClick={() => !running && setDur(st.dur - 60)} aria-label="One minute less" style={{ ...step, opacity: running ? 0.3 : 1, ...small }}>−</div>
-  const plus = <div onClick={() => !running && setDur(st.dur + 60)} aria-label="One minute more" style={{ ...step, opacity: running ? 0.3 : 1, ...small }}>＋</div>
-  const clockReset = <div onClick={resetClock} aria-label="Reset the clock" style={{ ...step, opacity: left === st.dur && !running ? 0.35 : 1, ...small }}>↺</div>
+  const minus = <div onClick={() => !running && setDur(st.dur - 60)} aria-label={tx('One minute less')} style={{ ...step, opacity: running ? 0.3 : 1, ...small }}>−</div>
+  const plus = <div onClick={() => !running && setDur(st.dur + 60)} aria-label={tx('One minute more')} style={{ ...step, opacity: running ? 0.3 : 1, ...small }}>＋</div>
+  const clockReset = <div onClick={resetClock} aria-label={tx('Reset the clock')} style={{ ...step, opacity: left === st.dur && !running ? 0.35 : 1, ...small }}>↺</div>
   const clockBox = { padding: landscape ? '10px 10px 12px' : '10px 12px 12px', borderRadius: 20, background: 'rgba(255,255,255,.04)', border: '1px solid ' + (left === 0 && !running ? '#ff5d4a' : 'rgba(255,255,255,.08)'), display: 'flex', flexDirection: 'column', gap: 8 }
   const btn = (a, i, compact) => (
     <div key={i} onClick={a.onClick} aria-label={a.aria || a.label} style={{ ...foot, ...(compact ? { padding: '10px 4px', fontSize: 13 } : null), ...(a.primary ? { background: ACCENT, color: '#101012', fontWeight: 800, flex: 1.6 } : null) }}>{compact ? (a.short || a.label) : a.label}</div>
   )
-  const undoBtn = (compact) => <div key="undo" onClick={undo} aria-label="Undo" style={{ ...foot, ...(compact ? { flex: 0.8, padding: '10px 4px', fontSize: 13 } : null), opacity: (st.log || []).length ? 1 : 0.4 }}>↶ Undo</div>
+  const undoBtn = (compact) => <div key="undo" onClick={undo} aria-label={tx('Undo')} style={{ ...foot, ...(compact ? { flex: 0.8, padding: '10px 4px', fontSize: 13 } : null), opacity: (st.log || []).length ? 1 : 0.4 }}>{tx('↶ Undo')}</div>
 
   if (landscape) {
     // wide: the clock sits in the middle between the two teams, with the controls under it

@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Keyboard and screen-reader access for the app's tap targets.
 //
 // Almost every button in the app is a styled <div onClick> with cursor:
@@ -16,7 +17,7 @@
 // New code should still use real roles and labels; this catches the rest.
 
 const NATIVE = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL', 'SUMMARY', 'OPTION'])
-const ICON_LABELS = { '✕': 'Close', '×': 'Close', '‹': 'Back', '›': 'Next' }
+const ICON_LABELS = { '✕': tx('Close'), '×': tx('Close'), '‹': tx('Back'), '›': tx('Next') }
 const AUTO = 'data-a11y'
 
 function fix(el) {

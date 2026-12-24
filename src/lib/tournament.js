@@ -21,15 +21,16 @@
 //   third   the game for 3rd place; final: the final
 
 import { todayIso } from './dates'
+import { tx, ordinal } from './i18n'
 
 export const SIZES = [1, 2, 3, 4, 5]
-export const FORMATS = [['knockout', 'Knockout'], ['roundrobin', 'Round robin'], ['groups', 'Groups + final']]
+export const FORMATS = [['knockout', tx('Knockout')], ['roundrobin', tx('Round robin')], ['groups', tx('Groups + final')]]
 export const groupLetter = (g) => String.fromCharCode(65 + g)
 const QUALIFY = 2 // the best two of every group go on
 
 export function freshTournament() {
   return {
-    name: 'Training tournament', date: todayIso(), phase: 'setup',
+    name: tx('Training tournament'), date: todayIso(), phase: 'setup',
     size: 2, format: 'knockout', courts: 1, minutes: 8, gap: 2, start: '', groups: 2, third: false,
     pool: [], teams: [], matches: [],
   }
@@ -55,7 +56,7 @@ export function teamPlan(nPlayers, size) {
 export function drawTeams(pool, size, rnd = Math.random, groups = 0) {
   const plan = teamPlan(pool.length, size)
   if (!plan.teams) return []
-  const teams = Array.from({ length: plan.teams }, (_, i) => ({ id: 't' + (i + 1), name: 'Team ' + (i + 1), players: [] }))
+  const teams = Array.from({ length: plan.teams }, (_, i) => ({ id: 't' + (i + 1), name: tx('Team {0}', i + 1), players: [] }))
   shuffle(pool.map((p) => p.id), rnd).forEach((id, i) => teams[i % plan.teams].players.push(id))
   return groups ? regroup(teams, groups) : teams
 }
@@ -71,7 +72,7 @@ export function groupProblem(t) {
   if (t.format !== 'groups') return null
   const sizes = groupSizes(t)
   const small = sizes.findIndex((n) => n < 3)
-  return small >= 0 ? 'Group ' + groupLetter(small) + ' has ' + sizes[small] + ' team' + (sizes[small] === 1 ? '' : 's') + ' — every group needs at least 3.' : null
+  return small >= 0 ? tx('Group {0} has {1} {1|team|teams} — every group needs at least 3.', groupLetter(small), sizes[small]) : null
 }
 
 // ── schedule ────────────────────────────────────────────────────────────
@@ -102,15 +103,15 @@ function seedOrder(p) {
 const groupRounds = (t) => Math.max(0, ...t.matches.filter((m) => m.stage === 'group').map((m) => m.round))
 
 export function roundName(t, round) {
-  if (t.format === 'roundrobin') return 'Round ' + round
+  if (t.format === 'roundrobin') return tx('Round {0}', round)
   const offset = t.format === 'groups' ? groupRounds(t) : 0
-  if (round <= offset) return 'Group stage · round ' + round
+  if (round <= offset) return tx('Group stage · round {0}', round)
   const rounds = Math.max(...t.matches.map((m) => m.round))
   const left = rounds - round
-  return left === 0 ? 'Final' : left === 1 ? 'Semi-finals' : left === 2 ? 'Quarter-finals' : 'Round ' + (round - offset)
+  return left === 0 ? tx('Final') : left === 1 ? tx('Semi-finals') : left === 2 ? tx('Quarter-finals') : tx('Round {0}', round - offset)
 }
 // the heading of one game: the game for 3rd place has its own
-export const matchLabel = (t, m) => (m.third ? 'Game for 3rd place' : roundName(t, m.round))
+export const matchLabel = (t, m) => (m.third ? tx('Game for 3rd place') : roundName(t, m.round))
 
 // A knockout needs a winner even when the score is level; a group game or a
 // round robin game may end in a draw.
@@ -381,31 +382,31 @@ export const teamPlayers = (t, id) => {
 // what to show for a place that no team holds yet
 export function placeLabel(t, m, side) {
   const n = (id) => playable(t).findIndex((x) => x.id === id) + 1
-  if (m.from) { const id = m.from[side === 'a' ? 0 : 1]; return (m.fromLoser ? 'Loser' : 'Winner') + ' of game ' + n(id) }
+  if (m.from) { const id = m.from[side === 'a' ? 0 : 1]; return tx('{0} of game {1}', m.fromLoser ? tx('Loser') : tx('Winner'), n(id)) }
   const sr = m.src && m.src[side]
-  if (sr) return (sr.r === 1 ? '1st' : sr.r === 2 ? '2nd' : sr.r + 'th') + ' of group ' + groupLetter(sr.g)
+  if (sr) return tx('{0} of group {1}', ordinal(sr.r), groupLetter(sr.g))
   return '—'
 }
 
-const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
+const placeWord = ordinal
 // a plain-text summary to paste into a chat
 export function shareText(t) {
   const L = [t.name + (t.date ? ' · ' + t.date : ''), '']
   const finished = isFinished(t)
   const rank = ranking(t)
   if (finished) {
-    L.push(t.format === 'roundrobin' ? 'Final table' : 'Final ranking')
+    L.push(t.format === 'roundrobin' ? tx('Final table') : tx('Final ranking'))
     rank.forEach((g) => L.push(placeWord(g.place) + ' ' + g.teams.map((id) => teamName(t, id) + ' (' + teamPlayers(t, id).join(', ') + ')').join(' / ')))
     L.push('')
   }
   if (t.format === 'groups') {
     for (let g = 0; g < t.groups; g++) {
-      L.push('Group ' + groupLetter(g))
-      standings(t, g).forEach((r, i) => L.push('  ' + (i + 1) + '. ' + teamName(t, r.team) + '  ' + r.w + '–' + (r.l + r.t) + ', ' + r.pts + ' pts'))
+      L.push(tx('Group {0}', groupLetter(g)))
+      standings(t, g).forEach((r, i) => L.push('  ' + tx('{0}. {1}  {2}–{3}, {4} pts', i + 1, teamName(t, r.team), r.w, r.l + r.t, r.pts)))
     }
     L.push('')
   }
-  L.push('Results')
+  L.push(tx('Results'))
   const labels = []
   playable(t).filter((m) => m.done).forEach((m) => { const l = matchLabel(t, m); if (!labels.includes(l)) labels.push(l) })
   labels.forEach((l) => {
@@ -413,6 +414,6 @@ export function shareText(t) {
     playable(t).filter((m) => m.done && matchLabel(t, m) === l).forEach((m) => L.push('  ' + teamName(t, m.a) + ' ' + m.sa + ' : ' + m.sb + ' ' + teamName(t, m.b)))
   })
   const rec = playerRecords(t).filter((r) => r.w + r.l + r.t > 0)
-  if (rec.length) { L.push('', 'Players (W–L)'); rec.forEach((r) => L.push(r.name + '  ' + r.w + '–' + r.l)) }
+  if (rec.length) { L.push('', tx('Players (W–L)')); rec.forEach((r) => L.push(r.name + '  ' + r.w + '–' + r.l)) }
   return L.join('\n')
 }

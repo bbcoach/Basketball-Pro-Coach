@@ -6,6 +6,7 @@ import { encodeQr, decodeQrFrame } from '../lib/qr'
 import { generateSyncKey, pushToCloud, pullFromCloud, deleteFromCloud, loadSyncKey, saveSyncKey, clearSyncKey } from '../lib/cloudSync'
 import { keycap, field, centred } from '../theme'
 import { useBackHandler } from '../lib/backNav'
+import { tx, locale } from '../lib/i18n'
 
 // How long one QR code stays on screen before the sender cycles to the
 // next one. A real camera reads far faster than this — the ceiling here is
@@ -51,7 +52,7 @@ function QrScanner({ onFrame }) {
         videoRef.current.play()
         raf = requestAnimationFrame(tick)
       })
-      .catch(() => setError("Couldn't open the camera — check that this site is allowed to use it."))
+      .catch(() => setError(tx('Couldn\'t open the camera — check that this site is allowed to use it.')))
 
     return () => {
       stopped = true
@@ -139,7 +140,7 @@ export default function DeviceSyncModal() {
       setFrameIdx(0)
       setMode('send-showing')
     } catch {
-      fail(attempt, "Couldn't prepare the data on this device.")
+      fail(attempt, tx('Couldn\'t prepare the data on this device.'))
     }
   }
 
@@ -166,7 +167,7 @@ export default function DeviceSyncModal() {
       setPending(parseBackup(json))
       setMode('recv-confirm')
     } catch {
-      fail(attempt, "That didn't look like Basketball Pro Coach data.")
+      fail(attempt, tx('That didn\'t look like Basketball Pro Coach data.'))
     }
   }
 
@@ -203,7 +204,7 @@ export default function DeviceSyncModal() {
       setCloudKey(key)
       setMode('cloud-key')
     } catch {
-      fail(attempt, "Couldn't reach the cloud sync service — check the connection and try again.")
+      fail(attempt, tx('Couldn\'t reach the cloud sync service — check the connection and try again.'))
     }
   }
 
@@ -215,7 +216,7 @@ export default function DeviceSyncModal() {
       if (attempt !== attemptRef.current) return
       setMode('cloud-push-done')
     } catch {
-      fail(attempt, "Couldn't reach the cloud sync service — check the connection and try again.")
+      fail(attempt, tx('Couldn\'t reach the cloud sync service — check the connection and try again.'))
     }
   }
 
@@ -227,14 +228,14 @@ export default function DeviceSyncModal() {
     try {
       const data = await pullFromCloud(key)
       if (attempt !== attemptRef.current) return
-      if (data === null) { fail(attempt, "Nothing's been pushed to this sync key yet."); return }
+      if (data === null) { fail(attempt, tx('Nothing\'s been pushed to this sync key yet.')); return }
       saveSyncKey(key)
       setCloudKey(key)
       setPending(parseBackup(data))
       setPulledFromCloud(true)
       setMode('recv-confirm')
     } catch {
-      fail(attempt, "Couldn't read that — either the sync key's wrong, or the connection dropped.")
+      fail(attempt, tx('Couldn\'t read that — either the sync key\'s wrong, or the connection dropped.'))
     }
   }
 
@@ -276,7 +277,7 @@ export default function DeviceSyncModal() {
   const box = (children) => (
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
       <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px', marginBottom: 6 }}>Sync devices</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px', marginBottom: 6 }}>{tx('Sync devices')}</div>
         {children}
       </div>
     </div>
@@ -285,86 +286,75 @@ export default function DeviceSyncModal() {
   if (mode === 'choose') {
     return box(
       <>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
-          Send everything on this device straight to another phone or tablet — one shows a QR code, the other scans it. No cloud, no account, no network needed between them at all. Cloud sync below is the alternative for when the two devices can't be in the same room.
-        </div>
-        <BigButton onClick={beginSend}>Send to another device</BigButton>
-        <BigButton onClick={beginReceive} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>Receive from another device</BigButton>
-        <BigButton onClick={openCloud} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>Cloud sync (optional)</BigButton>
-        <QuietButton onClick={close}>Close</QuietButton>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>{tx('Send everything on this device straight to another phone or tablet — one shows a QR code, the other scans it. No cloud, no account, no network needed between them at all. Cloud sync below is the alternative for when the two devices can\'t be in the same room.')}</div>
+        <BigButton onClick={beginSend}>{tx('Send to another device')}</BigButton>
+        <BigButton onClick={beginReceive} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>{tx('Receive from another device')}</BigButton>
+        <BigButton onClick={openCloud} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>{tx('Cloud sync (optional)')}</BigButton>
+        <QuietButton onClick={close}>{tx('Close')}</QuietButton>
       </>,
     )
   }
 
   if (mode === 'send-prep') {
-    return box(<div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', padding: '24px 4px', textAlign: 'center' }}>Preparing…</div>)
+    return box(<div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', padding: '24px 4px', textAlign: 'center' }}>{tx('Preparing…')}</div>)
   }
 
   if (mode === 'send-showing') {
     return box(
-      <Step title={frames.length > 1 ? 'Scan this on the other device — it will keep changing, hold both screens steady:' : 'Scan this on the other device:'}>
+      <Step title={frames.length > 1 ? tx('Scan this on the other device — it will keep changing, hold both screens steady:') : tx('Scan this on the other device:')}>
         <QrDisplay text={frames[frameIdx]} />
         {frames.length > 1 && (
-          <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)', textAlign: 'center', marginTop: 10 }}>
-            Code {frameIdx + 1} of {frames.length}, cycling automatically
-          </div>
+          <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)', textAlign: 'center', marginTop: 10 }}>{tx('Code {0} of {1}, cycling automatically', frameIdx + 1, frames.length)}</div>
         )}
-        <BigButton onClick={close}>Done</BigButton>
+        <BigButton onClick={close}>{tx('Done')}</BigButton>
       </Step>,
     )
   }
 
   if (mode === 'recv-scan') {
     return box(
-      <Step title={progress.total ? `Scanning… ${progress.have} of ${progress.total} codes` : 'Point the camera at the code on the other device:'}>
+      <Step title={progress.total ? tx('Scanning… {0} of {1} codes', progress.have, progress.total) : tx('Point the camera at the code on the other device:')}>
         <QrScanner onFrame={onFrame} />
-        <QuietButton onClick={close}>Cancel</QuietButton>
+        <QuietButton onClick={close}>{tx('Cancel')}</QuietButton>
       </Step>,
     )
   }
 
   if (mode === 'recv-processing') {
-    return box(<div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', padding: '24px 4px', textAlign: 'center' }}>Processing…</div>)
+    return box(<div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', padding: '24px 4px', textAlign: 'center' }}>{tx('Processing…')}</div>)
   }
 
   if (mode === 'recv-confirm') {
     return box(
       <>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
-          Data from {pending.exportedAt ? new Date(pending.exportedAt).toLocaleString() : pulledFromCloud ? 'the cloud' : 'the other device'} · {pending.teamCount}{pending.teamCount === 1 ? ' team' : ' teams'}.
-          This replaces everything currently on this device — it can't be undone.
-        </div>
-        <div onClick={confirmRestore} style={{ padding: 11, borderRadius: 12, background: '#c0392b', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Replace everything</div>
-        <QuietButton onClick={close}>Cancel</QuietButton>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>{tx('Data from {0} · {1} {1|team|teams}. This replaces everything currently on this device — it can\'t be undone.', pending.exportedAt ? new Date(pending.exportedAt).toLocaleString(locale) : pulledFromCloud ? tx('the cloud') : tx('the other device'), pending.teamCount)}</div>
+        <div onClick={confirmRestore} style={{ padding: 11, borderRadius: 12, background: '#c0392b', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('Replace everything')}</div>
+        <QuietButton onClick={close}>{tx('Cancel')}</QuietButton>
       </>,
     )
   }
 
   if (mode === 'recv-done') {
-    return box(<div style={{ fontSize: 12.5, color: '#5bbf72', padding: '20px 0', textAlign: 'center' }}>Restored — reloading…</div>)
+    return box(<div style={{ fontSize: 12.5, color: '#5bbf72', padding: '20px 0', textAlign: 'center' }}>{tx('Restored — reloading…')}</div>)
   }
 
   if (mode === 'cloud-menu') {
     return box(
       cloudKey ? (
         <>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
-            This device syncs with a key it shares with your other devices — no account, and nothing the cloud side can read.
-          </div>
-          <BigButton onClick={pushNow}>Push this device to the cloud</BigButton>
-          <BigButton onClick={pullNow} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>Pull from the cloud</BigButton>
-          <QuietButton onClick={() => setMode('cloud-key')}>Add another device…</QuietButton>
-          <QuietButton onClick={() => setMode('cloud-stop')} style={{ color: '#d9843c' }}>Stop cloud sync</QuietButton>
-          <QuietButton onClick={close}>Close</QuietButton>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>{tx('This device syncs with a key it shares with your other devices — no account, and nothing the cloud side can read.')}</div>
+          <BigButton onClick={pushNow}>{tx('Push this device to the cloud')}</BigButton>
+          <BigButton onClick={pullNow} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>{tx('Pull from the cloud')}</BigButton>
+          <QuietButton onClick={() => setMode('cloud-key')}>{tx('Add another device…')}</QuietButton>
+          <QuietButton onClick={() => setMode('cloud-stop')} style={{ color: '#d9843c' }}>{tx('Stop cloud sync')}</QuietButton>
+          <QuietButton onClick={close}>{tx('Close')}</QuietButton>
         </>
       ) : (
         <>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
-            Sync over the internet instead of holding two screens together — a random key, generated on this device, is the only thing that links your devices. Nobody without it, including whoever runs the server, can read what's synced.
-          </div>
-          <BigButton onClick={startCloudSync}>Turn on cloud sync</BigButton>
-          <BigButton onClick={openJoinScan} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>I already have a sync key</BigButton>
-          <QuietButton onClick={() => setMode('choose')}>Back</QuietButton>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>{tx('Sync over the internet instead of holding two screens together — a random key, generated on this device, is the only thing that links your devices. Nobody without it, including whoever runs the server, can read what\'s synced.')}</div>
+          <BigButton onClick={startCloudSync}>{tx('Turn on cloud sync')}</BigButton>
+          <BigButton onClick={openJoinScan} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>{tx('I already have a sync key')}</BigButton>
+          <QuietButton onClick={() => setMode('choose')}>{tx('Back')}</QuietButton>
         </>
       ),
     )
@@ -372,30 +362,28 @@ export default function DeviceSyncModal() {
 
   if (mode === 'cloud-key') {
     return box(
-      <Step title="Scan this on your other device (Cloud sync → I already have a sync key), or copy the text below it:">
+      <Step title={tx('Scan this on your other device (Cloud sync → I already have a sync key), or copy the text below it:')}>
         <QrDisplay text={cloudKey} />
         <div style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace', color: 'rgba(255,255,255,.6)', background: 'rgba(255,255,255,.06)', borderRadius: 10, padding: '9px 11px', marginTop: 10, wordBreak: 'break-all', userSelect: 'all' }}>
           {cloudKey}
         </div>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', marginTop: 8, lineHeight: 1.5 }}>
-          Anyone with this key can read and overwrite this data — treat it like a password.
-        </div>
-        <BigButton onClick={() => setMode('cloud-menu')}>Done</BigButton>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', marginTop: 8, lineHeight: 1.5 }}>{tx('Anyone with this key can read and overwrite this data — treat it like a password.')}</div>
+        <BigButton onClick={() => setMode('cloud-menu')}>{tx('Done')}</BigButton>
       </Step>,
     )
   }
 
   if (mode === 'cloud-join') {
     return box(
-      <Step title="Point the camera at the sync key's QR code:">
+      <Step title={tx('Point the camera at the sync key\'s QR code:')}>
         <QrScanner onFrame={onJoinScan} />
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', textAlign: 'center', margin: '10px 0 8px' }}>or paste it instead:</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', textAlign: 'center', margin: '10px 0 8px' }}>{tx('or paste it instead:')}</div>
         <textarea
-          value={joinInput} onChange={(e) => setJoinInput(e.target.value)} placeholder="Sync key" rows={2}
+          value={joinInput} onChange={(e) => setJoinInput(e.target.value)} placeholder={tx('Sync key')} rows={2}
           style={{ width: '100%', ...field(), resize: 'none', fontFamily: 'ui-monospace, monospace', fontSize: 12 }}
         />
-        <BigButton onClick={joinCloud} style={joinInput.trim() ? {} : { opacity: 0.5, pointerEvents: 'none' }}>Continue</BigButton>
-        <QuietButton onClick={() => setMode('cloud-menu')}>Back</QuietButton>
+        <BigButton onClick={joinCloud} style={joinInput.trim() ? {} : { opacity: 0.5, pointerEvents: 'none' }}>{tx('Continue')}</BigButton>
+        <QuietButton onClick={() => setMode('cloud-menu')}>{tx('Back')}</QuietButton>
       </Step>,
     )
   }
@@ -403,25 +391,23 @@ export default function DeviceSyncModal() {
   if (mode === 'cloud-stop') {
     return box(
       <>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
-          This device stops syncing. Any other device that still has the key keeps working — unless you also delete the data from the cloud, which affects all of them.
-        </div>
-        <div onClick={stopCloudSync(true)} style={{ ...centred, padding: 11, borderRadius: 12, background: '#c0392b', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Stop and delete the cloud data</div>
-        <BigButton onClick={stopCloudSync(false)} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>Just stop on this device</BigButton>
-        <QuietButton onClick={() => setMode('cloud-menu')}>Cancel</QuietButton>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>{tx('This device stops syncing. Any other device that still has the key keeps working — unless you also delete the data from the cloud, which affects all of them.')}</div>
+        <div onClick={stopCloudSync(true)} style={{ ...centred, padding: 11, borderRadius: 12, background: '#c0392b', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('Stop and delete the cloud data')}</div>
+        <BigButton onClick={stopCloudSync(false)} style={{ background: 'rgba(255,255,255,.08)', color: '#fff' }}>{tx('Just stop on this device')}</BigButton>
+        <QuietButton onClick={() => setMode('cloud-menu')}>{tx('Cancel')}</QuietButton>
       </>,
     )
   }
 
   if (mode === 'cloud-busy') {
-    return box(<div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', padding: '24px 4px', textAlign: 'center' }}>Talking to the cloud…</div>)
+    return box(<div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.6)', padding: '24px 4px', textAlign: 'center' }}>{tx('Talking to the cloud…')}</div>)
   }
 
   if (mode === 'cloud-push-done') {
     return box(
       <>
-        <div style={{ fontSize: 12.5, color: '#5bbf72', padding: '20px 0', textAlign: 'center' }}>Pushed — your other devices can now pull this.</div>
-        <BigButton onClick={() => setMode('cloud-menu')}>Done</BigButton>
+        <div style={{ fontSize: 12.5, color: '#5bbf72', padding: '20px 0', textAlign: 'center' }}>{tx('Pushed — your other devices can now pull this.')}</div>
+        <BigButton onClick={() => setMode('cloud-menu')}>{tx('Done')}</BigButton>
       </>,
     )
   }
@@ -430,8 +416,8 @@ export default function DeviceSyncModal() {
   return box(
     <>
       <div style={{ fontSize: 12.5, color: '#d9843c', margin: '6px 0 16px', lineHeight: 1.5 }}>{error}</div>
-      <BigButton onClick={reset}>Try again</BigButton>
-      <QuietButton onClick={close}>Close</QuietButton>
+      <BigButton onClick={reset}>{tx('Try again')}</BigButton>
+      <QuietButton onClick={close}>{tx('Close')}</QuietButton>
     </>,
   )
 }

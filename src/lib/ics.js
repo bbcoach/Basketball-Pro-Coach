@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Minimal iCalendar (RFC 5545) read/write for My Schedule. No external
 // library — VEVENT is a simple enough format that a small hand-rolled
 // serializer/parser covers the common case (the flat lists most club/league
@@ -132,5 +133,5 @@ export function parseIcs(text) {
   }
   return events
     .filter((e) => e.start && e.start.date)
-    .map((e) => ({ title: (e.title || '').trim() || 'Imported event', date: e.start.date, time: e.start.time || '', location: e.location || '' }))
+    .map((e) => ({ title: (e.title || '').trim() || tx('Imported event'), date: e.start.date, time: e.start.time || '', location: e.location || '' }))
 }

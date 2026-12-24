@@ -12,6 +12,7 @@ import { playDrillAlert, unlockDrillAlert } from '../lib/drillAlert'
 import { OPP_ID } from '../lib/stats'
 import { saveJsonItem } from '../lib/storage'
 import { byDateDesc, fmtDate, todayIso } from '../lib/dates'
+import { tx, locale } from '../lib/i18n'
 
 const LS = {
   plays: 'tb.plays.v1',
@@ -60,7 +61,7 @@ function initialState() {
     players: s0.players, ball: s0.ball, sel: null, seq: 6,
     // free drawing and text on the board (lib/notes.js); noteSel is the one being edited
     notes: [], noteSel: null, noteStyle: { ...DEFAULT_NOTE_STYLE, ...loadJson('tb.noteStyle.v1', {}) },
-    hint: 'Step 1 — drag players, pick a tool, draw the path',
+    hint: tx('Step 1 — drag players, pick a tool, draw the path'),
     autoDef: false, helpDef: false, defenseDelay: 0, fullScreen: false,
     // the 3D view of the board (view only): always starts in 2D
     view3d: false, cam3d: 'court', povId: null,
@@ -68,10 +69,10 @@ function initialState() {
     // how much the 3D view asks of the device: chosen by hand and remembered on it
     // (a tablet that can't keep up needs 'low'; a phone or a computer rarely does)
     quality3d: loadQuality3d(),
-    currentId: null, playName: 'Untitled play',
+    currentId: null, playName: tx('Untitled play'),
     sheetOpen: false, saveOpen: false, renameId: null, nameDraft: '', kindDraft: 'play', libFilter: 'all',
     shareOpen: false,
-    shareStatus: 'Sends the current play to your team',
+    shareStatus: tx('Sends the current play to your team'),
     videoExporting: false,
     plays: [],
     shareCode: null, // { title, code } — the coach-to-coach export/import sheet
@@ -145,7 +146,7 @@ export function AppProvider({ children }) {
         }
       }
       const sessions = loadJson(LS.sessions, [])
-      teams = [{ id: 'tm' + Date.now(), name: 'My Team', roster, coaches, games, sessions, events }]
+      teams = [{ id: 'tm' + Date.now(), name: tx('My Team'), roster, coaches, games, sessions, events }]
       saveJson(LS.teams, teams)
     }
     // Teams saved before coaches/events existed won't have those fields yet.
@@ -296,7 +297,7 @@ export function AppProvider({ children }) {
     // pointer then extends; Text drops a still-empty label that the bar
     // below fills in; both stay on, like the add tools.
     if (tool === 'draw') {
-      if (s.notes.length >= NOTE_MAX) { showToast('That is a lot of notes on one play'); return }
+      if (s.notes.length >= NOTE_MAX) { showToast(tx('That is a lot of notes on one play')); return }
       snapshot()
       const st = s.noteStyle
       const id = 'n' + s.seq
@@ -320,7 +321,7 @@ export function AppProvider({ children }) {
         set((x) => ({ noteSel: hit, sel: null, playing: false, notes: x.notes.filter((n) => n.kind !== 'text' || n.text || n.id === hit) }))
         return
       }
-      if (s.notes.length >= NOTE_MAX) { showToast('That is a lot of notes on one play'); return }
+      if (s.notes.length >= NOTE_MAX) { showToast(tx('That is a lot of notes on one play')); return }
       const st = s.noteStyle
       const id = 'n' + s.seq
       snapshot()
@@ -400,7 +401,7 @@ export function AppProvider({ children }) {
     // With several balls on the court, each has its own holder: a player
     // holding any of them may dribble, and a pass or shot starts from the
     // ball that player (or the tapped ball) actually is.
-    const BALL_VERB = { dribble: 'dribble', pass: 'pass', shot: 'shoot', layup: 'lay it up' }
+    const BALL_VERB = { dribble: 'dribble', pass: 'pass', shot: 'shoot', layup: tx('lay it up') }
     let who = id
     let ballId = null
     if (BALL_VERB[tool]) {
@@ -416,7 +417,7 @@ export function AppProvider({ children }) {
       // it was about. Whoever does have a ball gets a pulse.
       if (!ok) {
         const someone = holders.find((h) => h.holder)
-        showBoardNotice('Only the player with the ball can ' + BALL_VERB[tool], someone ? someone.holder.id : 'ball')
+        showBoardNotice(tx('Only the player with the ball can {0}', BALL_VERB[tool]), someone ? someone.holder.id : 'ball')
         return
       }
       ballId = mine.id
@@ -573,7 +574,7 @@ export function AppProvider({ children }) {
 
   const addStep = () => {
     const n2 = nSteps() + 1
-    set({ noteSel: null, steps: n2, step: n2, t: (n2 - 1) / n2, playing: false, hint: 'Step ' + n2 + ' starts where step ' + (n2 - 1) + ' ended' })
+    set({ noteSel: null, steps: n2, step: n2, t: (n2 - 1) / n2, playing: false, hint: tx('Step {0} starts where step {1} ended', n2, n2 - 1) })
   }
   const delStep = () => {
     const n = nSteps()
@@ -583,7 +584,7 @@ export function AppProvider({ children }) {
     const n2 = n - 1
     set((s) => ({ players: s.players.map(drop), ball: drop(s.ball), notes: s.notes.filter((x) => x.step !== n), noteSel: null, steps: n2, step: Math.min(s.step, n2), t: (Math.min(s.step, n2) - 1) / n2, playing: false }))
   }
-  const gotoStep = (nn) => set({ noteSel: null, step: nn, t: (nn - 1) / nSteps(), playing: false, hint: 'Step ' + nn + ' — draw the actions of this step' })
+  const gotoStep = (nn) => set({ noteSel: null, step: nn, t: (nn - 1) / nSteps(), playing: false, hint: tx('Step {0} — draw the actions of this step', nn) })
 
   const undo = () => {
     const prev = history.current.pop()
@@ -598,7 +599,7 @@ export function AppProvider({ children }) {
   const resetAll = () => {
     snapshot()
     const s0 = startState()
-    set({ players: s0.players, ball: s0.ball, notes: [], noteSel: null, t: 0, steps: 1, step: 1, playing: false, sel: null, currentId: null, playName: 'Untitled play' })
+    set({ players: s0.players, ball: s0.ball, notes: [], noteSel: null, t: 0, steps: 1, step: 1, playing: false, sel: null, currentId: null, playName: tx('Untitled play') })
   }
 
   const setTool = (id) => set((s) => ({ tool: id, hint: HINTS[id], noteSel: null, notes: s.notes.some((n) => n.kind === 'text' && !n.text) ? s.notes.filter((n) => n.kind !== 'text' || n.text) : s.notes }))
@@ -630,8 +631,8 @@ export function AppProvider({ children }) {
     set({ notes: [], noteSel: null })
   }
 
-  const toggleHelpDef = () => set((s) => ({ helpDef: !s.helpDef, hint: s.helpDef ? 'Defenders mirror their man' : 'Defenders now help off the ball' }))
-  const toggleAutoDef = () => set((s) => ({ autoDef: !s.autoDef, hint: s.autoDef ? 'Defenders stay put unless you draw their path' : 'Defenders now shadow their nearest attacker' }))
+  const toggleHelpDef = () => set((s) => ({ helpDef: !s.helpDef, hint: s.helpDef ? tx('Defenders mirror their man') : tx('Defenders now help off the ball') }))
+  const toggleAutoDef = () => set((s) => ({ autoDef: !s.autoDef, hint: s.autoDef ? tx('Defenders stay put unless you draw their path') : tx('Defenders now shadow their nearest attacker') }))
 
   // ── plays (save / load) ────────────────────────────────────
   const fileBase = () => (stateRef.current.playName || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'play'
@@ -645,7 +646,7 @@ export function AppProvider({ children }) {
   const savePlay = () => {
     const s = stateRef.current
     const kind = s.kindDraft === 'drill' ? 'drill' : 'play'
-    const label = kind === 'drill' ? 'Drill' : 'Play'
+    const label = kind === 'drill' ? tx('Drill') : tx('Play')
     const name = (s.nameDraft || '').trim() || (label + ' ' + (s.plays.length + 1))
     if (s.renameId) {
       // Renaming is also where an existing entry can be re-categorized.
@@ -660,7 +661,7 @@ export function AppProvider({ children }) {
     const id = existing ? existing.id : 'pl' + Date.now()
     const entry = { id, name, kind, ts: Date.now(), ...snap }
     persistPlays((ps) => (ps.some((x) => x.id === id) ? ps.map((x) => (x.id === id ? entry : x)) : [entry].concat(ps)))
-    set({ currentId: id, playName: name, sheetOpen: false, saveOpen: false, renameId: null, hint: 'Saved as “' + name + '”' })
+    set({ currentId: id, playName: name, sheetOpen: false, saveOpen: false, renameId: null, hint: tx('Saved as “{0}”', name) })
     showToast(label + ' saved')
   }
   // "open" — from the home screen's Load list: fresh board, undo history cleared.
@@ -693,7 +694,7 @@ export function AppProvider({ children }) {
     history.current = []
     set({
       screen: 'board', boardMenu: false, loadOpen: false, view: 'half', players: s0.players, ball: s0.ball, notes: [], noteSel: null,
-      t: 0, steps: 1, step: 1, playing: false, sel: null, tool: 'move', currentId: null, playName: 'Untitled play',
+      t: 0, steps: 1, step: 1, playing: false, sel: null, tool: 'move', currentId: null, playName: tx('Untitled play'),
     })
   }
   const goHome = () => set({ screen: 'home', boardMenu: true, loadOpen: false, playing: false })
@@ -713,7 +714,7 @@ export function AppProvider({ children }) {
   const shareCurrentPlay = () => {
     const s = stateRef.current
     const saved = s.plays.find((p) => p.id === s.currentId)
-    const name = s.playName || (saved && saved.name) || 'Play'
+    const name = s.playName || (saved && saved.name) || tx('Play')
     set({ shareOpen: false })
     sharePlay({ name, kind: saved ? saved.kind : 'play', view: s.view, steps: nSteps(), players: JSON.parse(JSON.stringify(s.players.map(normEnt))), ball: JSON.parse(JSON.stringify(normEnt(s.ball))), notes: s.notes.filter((x) => x.kind !== 'text' || x.text) })
   }
@@ -733,8 +734,8 @@ export function AppProvider({ children }) {
     }
     if (decoded.kind === 'play') {
       const { name, kind, view, steps, players, ball, notes } = decoded.payload
-      persistPlays((ps) => [{ id: 'pl' + Date.now(), name: name || 'Imported play', kind: kindOf({ kind }), ts: Date.now(), view, steps, players, ball, notes: normNotes(notes) }].concat(ps))
-      showToast(kindOf({ kind }) === 'drill' ? 'Drill imported' : 'Play imported')
+      persistPlays((ps) => [{ id: 'pl' + Date.now(), name: name || tx('Imported play'), kind: kindOf({ kind }), ts: Date.now(), view, steps, players, ball, notes: normNotes(notes) }].concat(ps))
+      showToast(kindOf({ kind }) === 'drill' ? tx('Drill imported') : tx('Play imported'))
     } else {
       const { name, min, desc, category, play } = decoded.payload
       let playId = null
@@ -743,18 +744,18 @@ export function AppProvider({ children }) {
         persistPlays((ps) => [{ id: playId, name: play.name || name, ts: Date.now(), view: play.view, steps: play.steps, players: play.players, ball: play.ball, notes: normNotes(play.notes) }].concat(ps))
       }
       persistDrills((ds) => ds.concat([{ id: 'dr' + Date.now(), name, min: min || 10, desc: desc || '', category: category || '', playId, fav: false }]))
-      showToast('Drill imported')
+      showToast(tx('Drill imported'))
     }
     set({ importOpen: false })
   }
 
   // ── share modal ──────────────────────────────────────────────
-  const openShare = () => set((s) => ({ shareOpen: true, playing: false, shareStatus: 'Step ' + s.step + ' of ' + nSteps() + ' · ' + (s.view === 'half' ? 'Halfcourt' : 'Fullcourt') }))
+  const openShare = () => set((s) => ({ shareOpen: true, playing: false, shareStatus: tx('Step {0} of {1} · {2}', s.step, nSteps(), s.view === 'half' ? tx('Halfcourt') : tx('Fullcourt')) }))
   const closeShareModal = () => set({ shareOpen: false })
   const doExportSteps = () => {
     const s = stateRef.current
     exportPlayStepsPdf({ name: s.playName, view: s.view, steps: nSteps(), players: s.players, ball: s.ball, notes: s.notes })
-    set({ shareOpen: false, shareStatus: 'Opening PDF…' })
+    set({ shareOpen: false, shareStatus: tx('Opening PDF…') })
   }
   // Renders off-screen (no capture of the live, already-animating board —
   // see videoExport.js for why that's what sank the first attempt at this)
@@ -768,12 +769,12 @@ export function AppProvider({ children }) {
   const doExportVideo = async () => {
     const s = stateRef.current
     const play = { view: s.view, steps: nSteps(), players: s.players, ball: s.ball, notes: s.notes, autoDef: s.autoDef, helpDef: s.helpDef, defenseDelay: s.defenseDelay }
-    set({ videoExporting: true, shareStatus: 'Encoding video… 0%' })
+    set({ videoExporting: true, shareStatus: tx('Encoding video… 0%') })
     try {
       const { renderPlayVideo } = await import('../lib/videoExport')
       const blob = await renderPlayVideo(play, {
         speed: s.speed,
-        onProgress: (frac) => set({ shareStatus: 'Encoding video… ' + Math.round(frac * 100) + '%' }),
+        onProgress: (frac) => set({ shareStatus: tx('Encoding video… {0}%', Math.round(frac * 100)) }),
       })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -783,11 +784,11 @@ export function AppProvider({ children }) {
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      set({ shareOpen: false, videoExporting: false, shareStatus: 'Sends the current play to your team' })
-      showToast('Video saved')
+      set({ shareOpen: false, videoExporting: false, shareStatus: tx('Sends the current play to your team') })
+      showToast(tx('Video saved'))
     } catch {
-      set({ shareOpen: false, videoExporting: false, shareStatus: 'Sends the current play to your team' })
-      showToast("Couldn't export video on this device")
+      set({ shareOpen: false, videoExporting: false, shareStatus: tx('Sends the current play to your team') })
+      showToast(tx('Couldn\'t export video on this device'))
     }
   }
 
@@ -797,13 +798,13 @@ export function AppProvider({ children }) {
   const doExportVideo3d = async (wide = false) => {
     const s = stateRef.current
     const play = { view: s.view, steps: nSteps(), players: s.players, ball: s.ball, notes: s.notes, autoDef: s.autoDef, helpDef: s.helpDef, defenseDelay: s.defenseDelay }
-    set({ videoExporting: true, shareStatus: 'Encoding 3D video… 0%' })
+    set({ videoExporting: true, shareStatus: tx('Encoding 3D video… 0%') })
     try {
       const { renderPlayVideo3d } = await import('../lib/videoExport')
       const blob = await renderPlayVideo3d(play, {
         speed: s.speed,
         wide: wide === true,
-        onProgress: (frac) => set({ shareStatus: 'Encoding 3D video… ' + Math.round(frac * 100) + '%' }),
+        onProgress: (frac) => set({ shareStatus: tx('Encoding 3D video… {0}%', Math.round(frac * 100)) }),
       })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -813,11 +814,11 @@ export function AppProvider({ children }) {
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      set({ shareOpen: false, videoExporting: false, shareStatus: 'Sends the current play to your team' })
-      showToast('Video saved')
+      set({ shareOpen: false, videoExporting: false, shareStatus: tx('Sends the current play to your team') })
+      showToast(tx('Video saved'))
     } catch {
-      set({ shareOpen: false, videoExporting: false, shareStatus: 'Sends the current play to your team' })
-      showToast("Couldn't export the 3D video on this device")
+      set({ shareOpen: false, videoExporting: false, shareStatus: tx('Sends the current play to your team') })
+      showToast(tx('Couldn\'t export the 3D video on this device'))
     }
   }
 
@@ -829,7 +830,7 @@ export function AppProvider({ children }) {
   // a play or remembered between visits (the app always opens in 2D), and
   // switching it leaves the time and the step where they are.
   const setView3d = (on) => set({ view3d: !!on })
-  const setCam3d = (cam3d) => set(cam3d === 'free' ? { cam3d, hint: 'Drag to look around · pinch to zoom · double-tap to reset' } : { cam3d })
+  const setCam3d = (cam3d) => set(cam3d === 'free' ? { cam3d, hint: tx('Drag to look around · pinch to zoom · double-tap to reset') } : { cam3d })
   const setQuality3d = (q) => { saveJson('tb.quality3d.v1', q); set({ quality3d: q }) }
   const setPaths3d = (on) => { saveJson('tb.paths3d.v1', !!on); set({ paths3d: !!on }) }
   // through the next attacker's eyes (the first, if none was chosen yet)
@@ -933,7 +934,7 @@ export function AppProvider({ children }) {
   const backToTeamsList = () => set({ teamsDetail: false })
   const newTeam = () => {
     const s = stateRef.current
-    const entry = { id: 'tm' + Date.now(), name: 'New team ' + (s.teams.length + 1), roster: [], coaches: [], games: [], sessions: [], events: [] }
+    const entry = { id: 'tm' + Date.now(), name: tx('New team {0}', s.teams.length + 1), roster: [], coaches: [], games: [], sessions: [], events: [] }
     const teams = s.teams.concat([entry])
     saveJson(LS.teams, teams)
     set({ teams, ...activateTeam(entry), teamsDetail: true })
@@ -968,7 +969,7 @@ export function AppProvider({ children }) {
     if (s.editId) patchPlayer(s.editId, { name, num })
     else persistRoster((r) => r.concat([{ id: 'rp' + Date.now(), name, num }]))
     set({ nameIn: '', numIn: '', editId: null })
-    showToast(s.editId ? 'Player updated' : 'Player added')
+    showToast(s.editId ? tx('Player updated') : tx('Player added'))
   }
   // Bulk add from a CSV import. A number the file actually gave that clashes
   // with somebody already on the roster gets bumped to a free one — two
@@ -995,7 +996,7 @@ export function AppProvider({ children }) {
     })
     if (!add.length) return
     persistRoster((r) => r.concat(add))
-    showToast(add.length + (add.length === 1 ? ' player imported' : ' players imported'))
+    showToast(tx('{0} {0|player|players} imported', add.length))
   }
   // ── one person on several teams ────────────────────────────────
   // A player who plays in more than one age group has one record per team (the
@@ -1064,28 +1065,28 @@ export function AppProvider({ children }) {
   }
   const copyRosterPlayers = (fromId, ids) => {
     const { copied, blanked } = copyPlayersBetween(fromId, stateRef.current.activeTeamId, ids)
-    if (!copied) { showToast('Nobody to copy'); return }
-    showToast(copied + (copied === 1 ? ' player copied' : ' players copied') + (blanked ? ' · ' + blanked + ' without a number (taken)' : ''))
+    if (!copied) { showToast(tx('Nobody to copy')); return }
+    showToast(tx('{0} {0|player|players} copied', copied) + (blanked ? ' ' + tx('· {0} without a number (taken)', blanked) : ''))
   }
   // One player of this team to another team (from the player's profile).
   const copyPlayerToTeam = (playerId, teamId) => {
     const { copied, blanked } = copyPlayersBetween(stateRef.current.activeTeamId, teamId, [playerId])
     const t = stateRef.current.teams.find((x) => x.id === teamId)
-    if (!copied) { showToast('Already on ' + (t ? t.name : 'that team')); return }
-    showToast('Copied to ' + (t ? t.name : 'the team') + (blanked ? ' · number taken there, left blank' : ''))
+    if (!copied) { showToast(tx('Already on {0}', t ? t.name : tx('that team'))); return }
+    showToast(tx('Copied to {0}{1}', t ? t.name : tx('the team'), blanked ? tx(' · number taken there, left blank') : ''))
   }
   // Stops a player's details being kept the same on other teams (this team's
   // record keeps what it has; the other teams' records stay linked to each other)
   const unlinkPlayer = (id) => persistRoster((r) => r.map((x) => { if (x.id !== id) return x; const { personId: _p, ...rest } = x; return rest }))
   const exportRosterCsv = async () => {
     const s = stateRef.current
-    if (!s.roster.length) { showToast('No players to export yet'); return }
+    if (!s.roster.length) { showToast(tx('No players to export yet')); return }
     const { rosterToCsv } = await import('../lib/rosterCsv')
     const { download } = await import('../lib/download')
     const team = (s.teams.find((t) => t.id === s.activeTeamId) || {}).name || 'roster'
     const base = team.replace(/[^a-z0-9äöüß]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'roster'
     download(new Blob([rosterToCsv(s.roster)], { type: 'text/csv;charset=utf-8' }), base + '-roster.csv')
-    showToast('Roster exported')
+    showToast(tx('Roster exported'))
   }
   const editPlayer = (p) => set({ editId: p.id, nameIn: p.name, numIn: p.num })
   const cancelEditPlayer = () => set({ editId: null, nameIn: '', numIn: '' })
@@ -1110,7 +1111,7 @@ export function AppProvider({ children }) {
     if (s.coachEditId) persistCoaches((c) => c.map((x) => (x.id === s.coachEditId ? { ...x, name } : x)))
     else persistCoaches((c) => c.concat([{ id: 'co' + Date.now(), name }]))
     set({ coachNameIn: '', coachEditId: null })
-    showToast(s.coachEditId ? 'Coach updated' : 'Coach added')
+    showToast(s.coachEditId ? tx('Coach updated') : tx('Coach added'))
   }
   const editCoach = (c) => set({ coachEditId: c.id, coachNameIn: c.name })
   const cancelEditCoach = () => set({ coachEditId: null, coachNameIn: '' })
@@ -1312,11 +1313,11 @@ export function AppProvider({ children }) {
     const date = s.evDateIn || ''
     if (!date) return
     const time = s.evTimeIn || ''
-    if (!s.evEditId && s.evKind === 'training') { scheduleSession(date, time); set({ evDateIn: '', evTimeIn: '' }); showToast('Training scheduled'); return }
+    if (!s.evEditId && s.evKind === 'training') { scheduleSession(date, time); set({ evDateIn: '', evTimeIn: '' }); showToast(tx('Training scheduled')); return }
     if (!s.evEditId && s.evKind === 'game') {
       scheduleGame(date, (s.evTitleIn || '').trim(), time, s.evHome, (s.evLocationIn || '').trim())
       set({ evTitleIn: '', evDateIn: '', evTimeIn: '', evHome: '', evLocationIn: '' })
-      showToast('Game scheduled')
+      showToast(tx('Game scheduled'))
       return
     }
     const title = (s.evTitleIn || '').trim()
@@ -1325,7 +1326,7 @@ export function AppProvider({ children }) {
     if (s.evEditId) persistEvents((es) => sortEvents(es.map((x) => (x.id === s.evEditId ? { ...x, title, date, time, location } : x))))
     else persistEvents((es) => sortEvents(es.concat([{ id: 'ev' + Date.now(), title, date, time, location }])))
     set({ evTitleIn: '', evDateIn: '', evTimeIn: '', evLocationIn: '', evEditId: null })
-    showToast(s.evEditId ? 'Event updated' : 'Event added')
+    showToast(s.evEditId ? tx('Event updated') : tx('Event added'))
   }
   // Imported .ics entries always become events — they carry no attendance
   // marks or stat log, so a real training/game is never the right shape.
@@ -1349,7 +1350,7 @@ export function AppProvider({ children }) {
     }))
     if (made.length) persistGames((gs) => made.concat(gs).sort(byDateDesc))
     const skipped = entries.length - made.length
-    showToast(made.length + (made.length === 1 ? ' game imported' : ' games imported') + (skipped ? ` (${skipped} already there)` : ''))
+    showToast(tx('{0} {0|game|games} imported', made.length) + (skipped ? ' ' + tx('({0} already there)', skipped) : ''))
   }
   // Editing/removing an event persists to whichever team is active at save
   // time — since Schedule can show every team's events at once, switch to
@@ -1374,7 +1375,7 @@ export function AppProvider({ children }) {
   const newPlan = () => {
     const id = 'pn' + Date.now()
     const d = new Date()
-    persistPlans((ps) => [{ id, name: 'Session ' + d.toLocaleDateString(), items: [] }].concat(ps))
+    persistPlans((ps) => [{ id, name: tx('Session {0}', d.toLocaleDateString(locale)), items: [] }].concat(ps))
     set({ openPlan: id })
   }
   const openPlan = (id) => set({ openPlan: id })
@@ -1406,7 +1407,7 @@ export function AppProvider({ children }) {
     if (s.dEdit) persistDrills((ds) => ds.map((x) => (x.id === s.dEdit ? { ...x, name, min, desc, playId, category } : x)))
     else persistDrills((ds) => ds.concat([{ id: 'dr' + Date.now(), name, min, desc, playId, category, fav: false }]))
     set({ dName: '', dMin: '', dDesc: '', dPlayId: null, dCategory: '', dEdit: null })
-    showToast(s.dEdit ? 'Drill updated' : 'Drill added')
+    showToast(s.dEdit ? tx('Drill updated') : tx('Drill added'))
   }
   const editDrill = (d) => set({ dEdit: d.id, dName: d.name, dMin: String(d.min || ''), dDesc: d.desc || '', dPlayId: d.playId || null, dCategory: d.category || '' })
   const cancelDrill = () => set({ dEdit: null, dName: '', dMin: '', dDesc: '', dPlayId: null, dCategory: '' })
@@ -1418,10 +1419,10 @@ export function AppProvider({ children }) {
     persistDrills((ds) => ds.map((x) => (x.id === d.id ? { ...x, fav: !x.fav } : x)))
   }
   const addExampleDrills = () => persistDrills((ds) => ds.concat([
-    { id: 'dr' + Date.now(), name: 'Warm-up & mobility', min: 10, category: 'Warm-up' },
-    { id: 'dr' + (Date.now() + 1), name: 'Two-ball handling', min: 10, category: 'Ball handling' },
-    { id: 'dr' + (Date.now() + 2), name: 'Spot shooting', min: 15, category: 'Shooting' },
-    { id: 'dr' + (Date.now() + 3), name: '3 on 2 transition', min: 15, category: 'Transition' },
+    { id: 'dr' + Date.now(), name: tx('Warm-up & mobility'), min: 10, category: tx('Warm-up') },
+    { id: 'dr' + (Date.now() + 1), name: tx('Two-ball handling'), min: 10, category: tx('Ball handling') },
+    { id: 'dr' + (Date.now() + 2), name: tx('Spot shooting'), min: 15, category: tx('Shooting') },
+    { id: 'dr' + (Date.now() + 3), name: tx('3 on 2 transition'), min: 15, category: tx('Transition') },
   ]))
 
   const startRun = (planId) => {

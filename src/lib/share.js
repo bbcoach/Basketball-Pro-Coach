@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Coach-to-coach sharing of a single play or drill — no accounts, no server:
 // the whole thing is serialized into one opaque text code a coach can paste
 // into any messenger or save as a file, and another coach pastes back in to
@@ -33,15 +34,15 @@ export function encodeDrillShare(drill, plays) {
 
 export function decodeShare(code) {
   const m = /^BPC1:(play|drill):([A-Za-z0-9+/=]+)$/.exec((code || '').trim())
-  if (!m) throw new Error('This does not look like a Basketball Pro Coach share code.')
+  if (!m) throw new Error(tx('This does not look like a Basketball Pro Coach share code.'))
   let payload
   try {
     payload = JSON.parse(b64DecodeUtf8(m[2]))
   } catch {
-    throw new Error('This code is corrupted or incomplete.')
+    throw new Error(tx('This code is corrupted or incomplete.'))
   }
   const kind = m[1]
-  if (kind === 'play' && !Array.isArray(payload.players)) throw new Error('Invalid play data.')
-  if (kind === 'drill' && !payload.name) throw new Error('Invalid drill data.')
+  if (kind === 'play' && !Array.isArray(payload.players)) throw new Error(tx('Invalid play data.'))
+  if (kind === 'drill' && !payload.name) throw new Error(tx('Invalid drill data.'))
   return { kind, payload }
 }

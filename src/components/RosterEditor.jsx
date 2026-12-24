@@ -5,11 +5,12 @@ import { parseRosterCsv } from '../lib/rosterCsv'
 import { raised, keycap, chipSurface, field, centred } from '../theme'
 import PlayerDetail from './PlayerDetail'
 import RosterCopyModal from './RosterCopyModal'
+import { tx } from '../lib/i18n'
 
 // Keys as parseRosterCsv writes them, labels for the import preview.
 const CSV_EXTRA_FIELDS = [
-  ['dob', 'DOB'], ['email', 'Email'], ['phone', 'Phone'], ['address', 'Address'],
-  ['parentName', 'Parent'], ['parentPhone', 'Parent phone'], ['parentEmail', 'Parent email'],
+  ['dob', 'DOB'], ['email', tx('Email')], ['phone', tx('Phone')], ['address', tx('Address')],
+  ['parentName', tx('Parent')], ['parentPhone', tx('Parent phone')], ['parentEmail', tx('Parent email')],
 ]
 
 const pill = { padding: '7px 11px', borderRadius: 12, background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.6)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }
@@ -35,10 +36,10 @@ export function RosterTools({ inset = false }) {
       // Re-importing the same list shouldn't double up the squad.
       const have = new Set(roster.map((p) => p.name.trim().toLowerCase()))
       const fresh = found.filter((p) => !have.has(p.name.trim().toLowerCase()))
-      if (!fresh.length) setCsvError('Everyone in that file is already on the roster.')
+      if (!fresh.length) setCsvError(tx('Everyone in that file is already on the roster.'))
       else setCsvPreview({ players: fresh, skipped: found.length - fresh.length })
     } catch (err) {
-      setCsvError(err.message || 'Could not read that file.')
+      setCsvError(err.message || tx('Could not read that file.'))
     }
   }
   const confirmCsvImport = () => {
@@ -49,22 +50,20 @@ export function RosterTools({ inset = false }) {
   return (
     <div style={inset ? { padding: '6px 18px 18px' } : { paddingTop: 12 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingBottom: csvError ? 6 : 8 }}>
-        <div onClick={pickCsvFile} style={pill}>Import CSV</div>
-        <div onClick={exportRosterCsv} style={pill}>Export CSV</div>
-        {otherTeams.length > 0 && <div onClick={() => setCopyOpen(true)} style={pill}>Copy from team</div>}
+        <div onClick={pickCsvFile} style={pill}>{tx('Import CSV')}</div>
+        <div onClick={exportRosterCsv} style={pill}>{tx('Export CSV')}</div>
+        {otherTeams.length > 0 && <div onClick={() => setCopyOpen(true)} style={pill}>{tx('Copy from team')}</div>}
         <input ref={csvFileRef} type="file" accept=".csv,.txt,text/csv,text/plain" onChange={onCsvFile} style={{ display: 'none' }} />
       </div>
       <div style={{ fontSize: 11, color: csvError ? '#d98a6a' : 'rgba(255,255,255,.35)', lineHeight: 1.4, paddingBottom: 12 }}>
-        {csvError || 'Import a list with number and name — any common spreadsheet export works. Export writes every detail except the photo.'}
+        {csvError || tx('Import a list with number and name — any common spreadsheet export works. Export writes every detail except the photo.')}
       </div>
 
       {csvPreview && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
           <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Import roster</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 12px', lineHeight: 1.5 }}>
-              Found {csvPreview.players.length} {csvPreview.players.length === 1 ? 'player' : 'players'} in this file.
-              {csvPreview.skipped > 0 && ` ${csvPreview.skipped} already on the roster and skipped.`}
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('Import roster')}</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 12px', lineHeight: 1.5 }}>{tx('Found {0} {0|player|players} in this file.', csvPreview.players.length)}{csvPreview.skipped > 0 && tx(' {0} already on the roster and skipped.', csvPreview.skipped)}
             </div>
             <div style={{ maxHeight: 190, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 14 }}>
               {csvPreview.players.map((p, i) => {
@@ -84,8 +83,8 @@ export function RosterTools({ inset = false }) {
               })}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div onClick={confirmCsvImport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Import {csvPreview.players.length}</div>
-              <div onClick={() => setCsvPreview(null)} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
+              <div onClick={confirmCsvImport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('Import {0}', csvPreview.players.length)}</div>
+              <div onClick={() => setCsvPreview(null)} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Cancel')}</div>
             </div>
           </div>
         </div>
@@ -113,10 +112,10 @@ export default function RosterEditor({ emptyHint, grow = true, toolsElsewhere = 
           style={{ width: 54, flex: 'none', ...field(), textAlign: 'center' }}
         />
         <input
-          type="text" value={nameIn} onChange={(e) => set({ nameIn: e.target.value })} placeholder="Player name"
+          type="text" value={nameIn} onChange={(e) => set({ nameIn: e.target.value })} placeholder={tx('Player name')}
           style={{ flex: 1, minWidth: 0, ...field() }}
         />
-        <div onClick={addPlayer} style={{ ...centred, padding: '10px 14px', borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>{editId ? 'Save' : 'Add'}</div>
+        <div onClick={addPlayer} style={{ ...centred, padding: '10px 14px', borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none' }}>{editId ? tx('Save') : tx('Add')}</div>
         {editId && <div onClick={cancelEditPlayer} style={{ ...centred, padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.7)', fontSize: 13, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>✕</div>}
       </div>
       {toolsAbove && <RosterTools />}
@@ -137,7 +136,7 @@ export default function RosterEditor({ emptyHint, grow = true, toolsElsewhere = 
               <div style={{ flex: 'none', fontSize: 13, color: 'rgba(255,255,255,.3)' }}>›</div>
             </div>
             <div onClick={() => editPlayer(p)} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✎</div>
-            <div onClick={() => askConfirm({ title: 'Remove player', message: `Remove ${p.name}? This can't be undone.`, onConfirm: () => removePlayer(p) })} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✕</div>
+            <div onClick={() => askConfirm({ title: tx('Remove player'), message: tx('Remove {0}? This can\'t be undone.', p.name), onConfirm: () => removePlayer(p) })} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✕</div>
           </div>
         ))}
         {!roster.length && <div style={{ padding: '12px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>{emptyHint}</div>}

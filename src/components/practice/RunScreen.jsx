@@ -3,6 +3,7 @@ import { ACCENT } from '../../state/config'
 import {COND, keycap} from '../../theme'
 import { useWakeLock } from '../../lib/useWakeLock'
 import PlayPreview from './PlayPreview'
+import { tx } from '../../lib/i18n'
 
 export default function RunScreen() {
   const { state, planDrills, toggleRunPause, gotoDrill, stopRun } = useApp()
@@ -26,7 +27,7 @@ export default function RunScreen() {
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: '#08080a', display: 'flex', flexDirection: 'column', padding: 'calc(var(--safe-top) + 4px) 24px calc(var(--safe-bottom) + 6px)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.8px', textTransform: 'uppercase', color: ACCENT }}>{plan ? plan.name + ' · ' + (runIdx + 1) + '/' + list.length : ''}</div>
-        <div onClick={stopRun} style={{ padding: '7px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Exit</div>
+        <div onClick={stopRun} style={{ padding: '7px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{tx('Exit')}</div>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center', overflowY: 'auto', padding: '10px 0' }}>
         <div style={{ fontFamily: COND, fontStyle: 'italic', fontWeight: 800, fontSize: 30, lineHeight: 1.05, color: '#fff', textTransform: 'uppercase' }}>{cur ? cur.name : ''}</div>
@@ -38,11 +39,11 @@ export default function RunScreen() {
             <PlayPreview play={curPlay} />
           </div>
         )}
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.42)' }}>{next ? 'Next: ' + next.name + ' · ' + (next.min || 0) + ' min' : 'Last drill of the session'}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.42)' }}>{next ? tx('Next: {0} · {1} min', next.name, next.min || 0) : tx('Last drill of the session')}</div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <div onClick={toggleRunPause} style={{ flex: 1, textAlign: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>{runPaused ? 'Resume' : 'Pause'}</div>
-        <div onClick={() => gotoDrill(runIdx + 1)} style={{ flex: 1, textAlign: 'center', padding: 14, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>Next drill</div>
+        <div onClick={toggleRunPause} style={{ flex: 1, textAlign: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>{runPaused ? tx('Resume') : tx('Pause')}</div>
+        <div onClick={() => gotoDrill(runIdx + 1)} style={{ flex: 1, textAlign: 'center', padding: 14, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>{tx('Next drill')}</div>
       </div>
     </div>
   )

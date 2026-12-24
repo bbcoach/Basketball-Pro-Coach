@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Roster CSV import. Coaches export their squad from all sorts of places —
 // a club's member list, a spreadsheet they keep themselves, a league portal
 // — so this parser tries hard to make sense of whatever lands in the file
@@ -91,7 +92,7 @@ export function parseRosterCsv(text) {
     .split(/\r\n|\r|\n/)
     .map((l) => l.trim())
     .filter(Boolean)
-  if (!lines.length) throw new Error('That file is empty.')
+  if (!lines.length) throw new Error(tx('That file is empty.'))
 
   const delim = pickDelimiter(lines[0])
   const rows = lines.map((l) => splitLine(l, delim))
@@ -118,7 +119,7 @@ export function parseRosterCsv(text) {
     body = rows.slice(1)
     // A lone "Name" header next to a "Vorname" column is the last name.
     if (cols.firstIdx >= 0 && cols.nameIdx >= 0 && cols.lastIdx < 0) { cols.lastIdx = cols.nameIdx; cols.nameIdx = -1 }
-    if (!body.length) throw new Error('That file has a header but no players.')
+    if (!body.length) throw new Error(tx('That file has a header but no players.'))
     if (cols.nameIdx < 0 && cols.firstIdx < 0 && cols.lastIdx < 0) cols = { ...cols, ...inferColumns(body) }
   } else {
     body = rows
@@ -150,7 +151,7 @@ export function parseRosterCsv(text) {
     players.push(player)
   })
 
-  if (!players.length) throw new Error("Couldn't find any player names in that file.")
+  if (!players.length) throw new Error(tx('Couldn\'t find any player names in that file.'))
   return players
 }
 

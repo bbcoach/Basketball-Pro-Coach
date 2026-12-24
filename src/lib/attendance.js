@@ -1,17 +1,18 @@
+import { tx } from './i18n'
 // One source of truth for "how did this person's attendance actually go",
 // shared by the on-screen detail and by its PDF. Two implementations of the
 // same count would eventually disagree, and a printed sheet that contradicts
 // the screen is worse than no sheet.
 
 const ATT_MARKS = {
-  in: { label: 'Present', short: 'IN', color: '#5bbf72' },
-  out: { label: 'Absent', short: 'OUT', color: '#c8d1d8' },
-  inj: { label: 'Injured', short: 'INJ', color: '#d9843c' },
+  in: { label: tx('Present'), short: 'IN', color: '#5bbf72' },
+  out: { label: tx('Absent'), short: 'OUT', color: '#c8d1d8' },
+  inj: { label: tx('Injured'), short: 'INJ', color: '#d9843c' },
 }
 // A session where nobody recorded this person at all — not the same thing as
 // an absence, and counted separately so the numbers still add up to the
 // total instead of quietly turning "unknown" into "missed".
-const ATT_UNRECORDED = { label: 'Not recorded', short: '—', color: 'rgba(255,255,255,.35)' }
+const ATT_UNRECORDED = { label: tx('Not recorded'), short: '—', color: 'rgba(255,255,255,.35)' }
 
 export function markMeta(mark) {
   return ATT_MARKS[mark] || ATT_UNRECORDED
@@ -48,6 +49,6 @@ export function personAttendance(person, kind, sessions, today, plans) {
 }
 
 export function personLabel(person, kind) {
-  if (kind === 'coach') return person.name || 'Coach'
-  return (person.num || person.num === 0 ? '#' + person.num + ' ' : '') + (person.name || 'Player')
+  if (kind === 'coach') return person.name || tx('Coach')
+  return (person.num || person.num === 0 ? '#' + person.num + ' ' : '') + (person.name || tx('Player'))
 }

@@ -14,6 +14,7 @@ import ShareModal from './modals/ShareModal'
 import ScrollX from '../ScrollX'
 import { NOTE_COLORS, NOTE_SHAPES, TEXT_MAX } from '../../lib/notes'
 import { useBackHandler } from '../../lib/backNav'
+import { tx, txc } from '../../lib/i18n'
 
 // The ︎ (text variation selector) after each icon forces plain
 // glyph rendering instead of a platform color-emoji fallback — without it,
@@ -21,22 +22,22 @@ import { useBackHandler } from '../../lib/backNav'
 // fall back to an emoji glyph whose painted shape doesn't sit centered in
 // its own box the way a text glyph does, even though the box itself is.
 const TOOLS = [
-  ['move', '✥︎', 'Move'],
-  ['cut', '↗︎', 'Cut'],
-  ['dribble', '∿︎', 'Dribble'],
-  ['screen', '⊤︎', 'Screen'],
-  ['pass', '⇢︎', 'Pass'],
-  ['handoff', '⇄︎', 'Handoff'],
-  ['shot', '◎︎', 'Shot'],
-  ['layup', '⤴︎', 'Layup'],
-  ['rebound', '⤵︎', 'Rebound'],
-  ['addOff', '＋︎', 'Offense'],
-  ['addDef', '✕︎', 'Defense'],
-  ['addCone', '▲︎', 'Cone'],
-  ['addBall', '●︎', 'Ball'],
-  ['draw', '✎︎', 'Draw'],
-  ['text', 'T︎', 'Text'],
-  ['erase', '⌫︎', 'Erase'],
+  ['move', '✥︎', tx('Move')],
+  ['cut', '↗︎', tx('Cut')],
+  ['dribble', '∿︎', tx('Dribble')],
+  ['screen', '⊤︎', tx('Screen')],
+  ['pass', '⇢︎', tx('Pass')],
+  ['handoff', '⇄︎', tx('Handoff')],
+  ['shot', '◎︎', tx('Shot')],
+  ['layup', '⤴︎', tx('Layup')],
+  ['rebound', '⤵︎', tx('Rebound')],
+  ['addOff', '＋︎', tx('Offense')],
+  ['addDef', '✕︎', tx('Defense')],
+  ['addCone', '▲︎', tx('Cone')],
+  ['addBall', '●︎', tx('Ball')],
+  ['draw', '✎︎', tx('Draw')],
+  ['text', 'T︎', tx('Text')],
+  ['erase', '⌫︎', tx('Erase')],
 ]
 // The normal toolbar shows the tools that draw a play; the ones that put
 // things on the court (or take them off) sit behind one "Add" tile. Twelve
@@ -81,14 +82,14 @@ function Header({ compact }) {
   // court: a button on the court swallows every tap on a player standing
   // under it.
   const fsButton = (
-    <div onClick={enterFullScreen} title="Full screen" aria-label="Full screen" role="button" style={{ width: 32, height: 32, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.08)', color: '#fff', cursor: 'pointer', flex: 'none' }}><FsIcon size={16} /></div>
+    <div onClick={enterFullScreen} title={tx('Full screen')} aria-label={tx('Full screen')} role="button" style={{ width: 32, height: 32, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.08)', color: '#fff', cursor: 'pointer', flex: 'none' }}><FsIcon size={16} /></div>
   )
   // 2D top view ⇄ 3D view. One button, lit while 3D is on; next to full
   // screen rather than on the court, for the same reason.
   const viewButton = webgl3dSupported() && (
-    <div onClick={() => setView3d(!state.view3d)} title="3D view" aria-label="3D view" role="button" aria-pressed={state.view3d} style={{ height: 32, minWidth: 38, padding: '0 8px', boxSizing: 'border-box', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: state.view3d ? ACCENT : 'rgba(255,255,255,.08)', color: state.view3d ? '#101012' : '#fff', fontSize: 12.5, fontWeight: 700, letterSpacing: '.3px', cursor: 'pointer', flex: 'none' }}>3D</div>
+    <div onClick={() => setView3d(!state.view3d)} title={tx('3D view')} aria-label={tx('3D view')} role="button" aria-pressed={state.view3d} style={{ height: 32, minWidth: 38, padding: '0 8px', boxSizing: 'border-box', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: state.view3d ? ACCENT : 'rgba(255,255,255,.08)', color: state.view3d ? '#101012' : '#fff', fontSize: 12.5, fontWeight: 700, letterSpacing: '.3px', cursor: 'pointer', flex: 'none' }}>3D</div>
   )
-  return <ScreenHeader title="Tactics Board" line={playName} onClose={goHome} action={<>{viewButton}{fsButton}</>} style={compact ? { padding: '0 4px 6px' } : undefined} />
+  return <ScreenHeader title={tx('Tactics Board')} line={playName} onClose={goHome} action={<>{viewButton}{fsButton}</>} style={compact ? { padding: '0 4px 6px' } : undefined} />
 }
 
 // Play, the steps and the scrubber share one row: the step chips sit where
@@ -151,19 +152,19 @@ function CameraRow() {
     <div style={{ padding: landscape ? '2px 4px 8px' : '2px 12px 8px' }}>
       <div style={tileRowStyle(landscape, 3)}>
         <div onClick={() => setCam3d('court')} style={tile(state.cam3d === 'court')}>
-          <div style={TILE_ICON}>▤︎</div><div style={TILE_LABEL}>Court</div>
+          <div style={TILE_ICON}>▤︎</div><div style={TILE_LABEL}>{tx('Court')}</div>
         </div>
         <div onClick={() => (state.cam3d === 'pov' ? cyclePov() : setCam3d('pov'))} style={tile(state.cam3d === 'pov')}>
-          <div style={TILE_ICON}>◉︎</div><div style={TILE_LABEL}>{pov ? 'Player ' + (pov.label || '') : 'Player'}</div>
+          <div style={TILE_ICON}>◉︎</div><div style={TILE_LABEL}>{pov ? tx('Player {0}', pov.label || '') : tx('Player')}</div>
         </div>
         <div onClick={() => setCam3d('free')} style={tile(state.cam3d === 'free')}>
-          <div style={TILE_ICON}>↻︎</div><div style={TILE_LABEL}>Free</div>
+          <div style={TILE_ICON}>↻︎</div><div style={TILE_LABEL}>{tx('Free')}</div>
         </div>
         <div onClick={() => setPaths3d(!state.paths3d)} style={tile(state.paths3d)} aria-pressed={state.paths3d}>
-          <div style={TILE_ICON}>∿︎</div><div style={TILE_LABEL}>Paths</div>
+          <div style={TILE_ICON}>∿︎</div><div style={TILE_LABEL}>{tx('Paths')}</div>
         </div>
         <div onClick={() => setView3d(false)} style={tile(false)}>
-          <div style={TILE_ICON}>✥︎</div><div style={TILE_LABEL}>Edit in 2D</div>
+          <div style={TILE_ICON}>✥︎</div><div style={TILE_LABEL}>{tx('Edit in 2D')}</div>
         </div>
       </div>
     </div>
@@ -197,7 +198,7 @@ function ToolsRow() {
           </div>
         ))}
         <div onClick={() => setOpen((v) => !v)} style={tile(!!playerTool || open)}>
-          <div style={icon}>{playerTool ? playerTool[1] : '＋︎'}</div><div style={label}>{playerTool ? playerTool[2] : 'Add'}</div>
+          <div style={icon}>{playerTool ? playerTool[1] : '＋︎'}</div><div style={label}>{playerTool ? playerTool[2] : txc('tool', 'Add')}</div>
         </div>
       </div>
     </div>
@@ -229,7 +230,7 @@ function NoteBar({ floating }) {
   const chip = (on, extra) => ({ minWidth: 36, height: 38, padding: '0 9px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 'none', whiteSpace: 'nowrap', background: on ? ACCENT : 'rgba(255,255,255,.07)', color: on ? '#101012' : 'rgba(255,255,255,.85)', border: '1px solid ' + (on ? ACCENT : 'rgba(255,255,255,.1)'), ...extra })
   const lbl = { fontSize: 10, fontWeight: 700, letterSpacing: '.6px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', flex: 'none' }
   const row = { display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }
-  const done = <div onClick={doneNotes} style={chip(true, { padding: '0 14px', marginLeft: 'auto' })}>Done</div>
+  const done = <div onClick={doneNotes} style={chip(true, { padding: '0 14px', marginLeft: 'auto' })}>{tx('Done')}</div>
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: floating ? '10px 12px' : landscape ? '4px 4px 8px' : '4px 12px 8px', ...(floating ? { borderRadius: 16, background: 'rgba(14,14,16,.96)', border: '1px solid rgba(255,255,255,.14)', boxShadow: '0 12px 30px rgba(0,0,0,.6)' } : null) }}>
       {text ? (
@@ -237,26 +238,26 @@ function NoteBar({ floating }) {
           <textarea
             ref={inputRef} rows={2} value={cur && cur.kind === 'text' ? cur.text : ''} disabled={!cur || cur.kind !== 'text'} maxLength={TEXT_MAX}
             onChange={(e) => setNoteText(e.target.value)}
-            placeholder={cur ? 'Type the label…' : 'Tap the court to place a label'}
+            placeholder={cur ? tx('Type the label…') : tx('Tap the court to place a label')}
             style={{ flex: 1, minWidth: 0, height: 54, boxSizing: 'border-box', resize: 'none', borderRadius: 12, border: '1px solid ' + (cur ? ACCENT : 'rgba(255,255,255,.12)'), background: 'rgba(255,255,255,.06)', color: '#fff', fontSize: 15, fontWeight: 600, lineHeight: '19px', padding: '8px 12px', outline: 'none', fontFamily: 'inherit' }}
           />
           {tool === 'text' && !cur && <div onClick={() => setTool('draw')} style={chip(false)}>✎</div>}
-          {cur && <div onClick={deleteNote} aria-label="Delete note" style={chip(false, { color: '#e0806f' })}>⌫</div>}
+          {cur && <div onClick={deleteNote} aria-label={tx('Delete note')} style={chip(false, { color: '#e0806f' })}>⌫</div>}
           {done}
         </div>
       ) : (
         <div style={row}>
           {cur ? (
             <>
-              <span style={lbl}>Selected</span>
-              <div onClick={deleteNote} style={chip(false, { color: '#e0806f' })}>⌫ Delete</div>
+              <span style={lbl}>{tx('Selected')}</span>
+              <div onClick={deleteNote} style={chip(false, { color: '#e0806f' })}>{tx('⌫ Delete')}</div>
             </>
           ) : (
             <>
               {NOTE_SHAPES.map(([id, ic, lb]) => (
                 <div key={id} onClick={() => setNoteStyle({ shape: id })} aria-label={lb} title={lb} style={chip(st.shape === id, { minWidth: 34, padding: '0 6px', fontSize: 16 })}>{ic}</div>
               ))}
-              <div onClick={() => setTool('text')} aria-label="Text" title="Text" style={chip(false, { minWidth: 34, padding: '0 6px', fontSize: 16 })}>T</div>
+              <div onClick={() => setTool('text')} aria-label={tx('Text')} title={tx('Text')} style={chip(false, { minWidth: 34, padding: '0 6px', fontSize: 16 })}>T</div>
             </>
           )}
           {done}
@@ -265,23 +266,23 @@ function NoteBar({ floating }) {
       <div style={{ ...row, justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 6 }}>
         <div style={row}>
           {NOTE_COLORS.map((c) => (
-            <div key={c} onClick={() => setNoteStyle({ color: c })} aria-label={'Colour ' + c} style={{ width: 26, height: 26, borderRadius: 99, background: c, flex: 'none', cursor: 'pointer', boxSizing: 'border-box', border: color === c ? '3px solid #101012' : '2px solid rgba(255,255,255,.25)', boxShadow: color === c ? '0 0 0 2px #fff' : 'none' }} />
+            <div key={c} onClick={() => setNoteStyle({ color: c })} aria-label={tx('Colour {0}', c)} style={{ width: 26, height: 26, borderRadius: 99, background: c, flex: 'none', cursor: 'pointer', boxSizing: 'border-box', border: color === c ? '3px solid #101012' : '2px solid rgba(255,255,255,.25)', boxShadow: color === c ? '0 0 0 2px #fff' : 'none' }} />
           ))}
         </div>
         {text ? (
           <div style={row}>
-            {[[1, 'S'], [2, 'M'], [3, 'Title']].map(([v, lb]) => <div key={v} onClick={() => setNoteStyle({ size: v })} style={chip(size === v, { minWidth: 32, padding: '0 8px', fontSize: 12.5 })}>{lb}</div>)}
+            {[[1, 'S'], [2, 'M'], [3, tx('Title')]].map(([v, lb]) => <div key={v} onClick={() => setNoteStyle({ size: v })} style={chip(size === v, { minWidth: 32, padding: '0 8px', fontSize: 12.5 })}>{lb}</div>)}
           </div>
         ) : (
           <div style={row}>
             {[1, 2].map((v) => (
-              <div key={v} onClick={() => setNoteStyle({ w: v })} aria-label={v === 1 ? 'Thin' : 'Thick'} style={chip(w === v, { minWidth: 36, padding: '0 8px' })}>
+              <div key={v} onClick={() => setNoteStyle({ w: v })} aria-label={v === 1 ? tx('Thin') : tx('Thick')} style={chip(w === v, { minWidth: 36, padding: '0 8px' })}>
                 <div style={{ width: 20, height: v === 1 ? 2 : 5, borderRadius: 3, background: w === v ? '#101012' : '#fff' }} />
               </div>
             ))}
           </div>
         )}
-        <div onClick={() => setNoteStyle({ all: !all })} style={chip(all, { fontSize: 12, padding: '0 9px' })} title="Which steps show it">{all ? 'All steps' : 'Step ' + ((cur && cur.step) || step)}</div>
+        <div onClick={() => setNoteStyle({ all: !all })} style={chip(all, { fontSize: 12, padding: '0 9px' })} title={tx('Which steps show it')}>{all ? tx('All steps') : tx('Step {0}', (cur && cur.step) || step)}</div>
       </div>
     </div>
   )
@@ -295,10 +296,10 @@ function FooterButtons() {
   return (
     <>
       <div style={landscape ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, padding: '2px 4px 0' } : { display: 'flex', gap: 6, padding: '2px 12px 0' }}>
-        <div onClick={undo} style={btn}>↶ Undo</div>
-        <div onClick={openSave} style={btn}>Save</div>
-        <div onClick={openShare} style={btn}>Share</div>
-        <div onClick={() => setMore(true)} style={btn}>⋯ More</div>
+        <div onClick={undo} style={btn}>{tx('↶ Undo')}</div>
+        <div onClick={openSave} style={btn}>{tx('Save')}</div>
+        <div onClick={openShare} style={btn}>{tx('Share')}</div>
+        <div onClick={() => setMore(true)} style={btn}>{tx('⋯ More')}</div>
       </div>
       {more && <MoreSheet onClose={() => setMore(false)} />}
     </>
@@ -309,9 +310,9 @@ function FooterButtons() {
 function MoreSheet({ onClose }) {
   const { state, set, setView, setView3d, setPaths3d, setQuality3d, openSheet, enterFullScreen, toggleAutoDef, toggleHelpDef, delStep, nSteps, clearRoutes, clearNotes, resetAll, askConfirm } = useApp()
   const run = (fn) => () => { onClose(); fn() }
-  const askClearRoutes = () => askConfirm({ title: 'Clear paths', message: 'Clear all drawn paths for this play? Player and ball positions stay put. This can\'t be undone.', onConfirm: clearRoutes })
-  const askClearNotes = () => askConfirm({ title: 'Clear drawings & labels', message: 'Remove all drawings and labels from this play? Players and paths stay. This can\'t be undone.', onConfirm: clearNotes })
-  const askResetAll = () => askConfirm({ title: 'Reset board', message: 'Reset the board to its starting layout? This clears positions and paths and can\'t be undone.', onConfirm: resetAll })
+  const askClearRoutes = () => askConfirm({ title: tx('Clear paths'), message: tx('Clear all drawn paths for this play? Player and ball positions stay put. This can\'t be undone.'), onConfirm: clearRoutes })
+  const askClearNotes = () => askConfirm({ title: tx('Clear drawings & labels'), message: tx('Remove all drawings and labels from this play? Players and paths stay. This can\'t be undone.'), onConfirm: clearNotes })
+  const askResetAll = () => askConfirm({ title: tx('Reset board'), message: tx('Reset the board to its starting layout? This clears positions and paths and can\'t be undone.'), onConfirm: resetAll })
   const row = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', borderRadius: 12, background: 'rgba(255,255,255,.05)', color: '#fff', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }
   const cap = { fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', padding: '10px 4px 2px' }
   const toggle = (on) => (
@@ -326,22 +327,22 @@ function MoreSheet({ onClose }) {
     <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 80, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 520, maxHeight: '85%', overflowY: 'auto', background: '#141417', borderRadius: '22px 22px 0 0', border: '1px solid rgba(255,255,255,.1)', padding: '10px 14px calc(var(--safe-bottom) + 10px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(255,255,255,.2)', alignSelf: 'center', margin: '2px 0 6px' }} />
-        <div onClick={run(openSheet)} style={row}><span style={{ width: 20, textAlign: 'center' }}>▤</span>My plays &amp; drills</div>
-        <div onClick={run(enterFullScreen)} style={row}><span style={{ width: 20, textAlign: 'center' }}>⤢</span>Full screen</div>
-        <div style={cap}>Court</div>
+        <div onClick={run(openSheet)} style={row}><span style={{ width: 20, textAlign: 'center' }}>▤</span>{tx('My plays & drills')}</div>
+        <div onClick={run(enterFullScreen)} style={row}><span style={{ width: 20, textAlign: 'center' }}>⤢</span>{tx('Full screen')}</div>
+        <div style={cap}>{tx('Court')}</div>
         <div style={{ display: 'flex', ...sunken(.07), borderRadius: 12, padding: 3, gap: 2 }}>
-          {seg(state.view === 'half', 'Halfcourt', () => setView('half'))}
-          {seg(state.view === 'full', 'Fullcourt', () => setView('full'))}
+          {seg(state.view === 'half', tx('Halfcourt'), () => setView('half'))}
+          {seg(state.view === 'full', tx('Fullcourt'), () => setView('full'))}
         </div>
         {webgl3dSupported() && (
           <div style={{ display: 'flex', ...sunken(.07), borderRadius: 12, padding: 3, gap: 2 }}>
-            {seg(!state.view3d, 'Top view', () => setView3d(false))}
-            {seg(state.view3d, '3D view', () => setView3d(true))}
+            {seg(!state.view3d, tx('Top view'), () => setView3d(false))}
+            {seg(state.view3d, tx('3D view'), () => setView3d(true))}
           </div>
         )}
         {state.view3d && webgl3dSupported() && (
           <div onClick={() => setPaths3d(!state.paths3d)} style={{ ...row, justifyContent: 'space-between' }}>
-            <span>Show paths in 3D</span>
+            <span>{tx('Show paths in 3D')}</span>
             {toggle(state.paths3d)}
           </div>
         )}
@@ -350,16 +351,16 @@ function MoreSheet({ onClose }) {
           // Low, a new phone or a computer runs High without a thought.
           <>
             <div style={{ display: 'flex', ...sunken(.07), borderRadius: 12, padding: 3, gap: 2 }}>
-              {seg(state.quality3d === 'low', 'Low', () => setQuality3d('low'))}
-              {seg(state.quality3d === 'medium', 'Medium', () => setQuality3d('medium'))}
-              {seg(state.quality3d === 'high', 'High', () => setQuality3d('high'))}
+              {seg(state.quality3d === 'low', tx('Low'), () => setQuality3d('low'))}
+              {seg(state.quality3d === 'medium', tx('Medium'), () => setQuality3d('medium'))}
+              {seg(state.quality3d === 'high', tx('High'), () => setQuality3d('high'))}
             </div>
-            <div style={{ fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,.45)', padding: '0 6px 2px' }}>3D quality — if the 3D view runs slowly on this device, choose Low</div>
+            <div style={{ fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,.45)', padding: '0 6px 2px' }}>{tx('3D quality — if the 3D view runs slowly on this device, choose Low')}</div>
           </>
         )}
-        <div style={cap}>Defense</div>
+        <div style={cap}>{tx('Defense')}</div>
         <div onClick={toggleAutoDef} style={{ ...row, justifyContent: 'space-between' }}>
-          <span>Defenders follow their man</span>
+          <span>{tx('Defenders follow their man')}</span>
           {toggle(state.autoDef)}
         </div>
         {state.autoDef && (
@@ -367,24 +368,24 @@ function MoreSheet({ onClose }) {
           // they've placed the defense themselves.
           <div onClick={toggleHelpDef} style={{ ...row, justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span>Help defense</span>
-              <span style={{ fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,.45)' }}>Sag into the lane, deny the pass, close out</span>
+              <span>{tx('Help defense')}</span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: 'rgba(255,255,255,.45)' }}>{tx('Sag into the lane, deny the pass, close out')}</span>
             </span>
             {toggle(state.helpDef)}
           </div>
         )}
         {state.autoDef && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px' }}>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>Tight</span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>{tx('Tight')}</span>
             <input type="range" min="0" max="1" step="0.05" value={state.defenseDelay} onChange={(e) => set({ defenseDelay: parseFloat(e.target.value) })} style={{ flex: 1 }} />
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>Loose</span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', fontWeight: 600 }}>{tx('Loose')}</span>
           </div>
         )}
-        <div style={cap}>Edit</div>
-        {nSteps() > 1 && <div onClick={run(delStep)} style={row}><span style={{ width: 20, textAlign: 'center' }}>−</span>Delete last step</div>}
-        <div onClick={run(askClearRoutes)} style={row}><span style={{ width: 20, textAlign: 'center' }}>⌫</span>Clear paths</div>
-        {state.notes.length > 0 && <div onClick={run(askClearNotes)} style={row}><span style={{ width: 20, textAlign: 'center' }}>✎</span>Clear drawings &amp; labels</div>}
-        <div onClick={run(askResetAll)} style={{ ...row, color: '#e0806f' }}><span style={{ width: 20, textAlign: 'center' }}>↺</span>Reset board</div>
+        <div style={cap}>{tx('Edit')}</div>
+        {nSteps() > 1 && <div onClick={run(delStep)} style={row}><span style={{ width: 20, textAlign: 'center' }}>−</span>{tx('Delete last step')}</div>}
+        <div onClick={run(askClearRoutes)} style={row}><span style={{ width: 20, textAlign: 'center' }}>⌫</span>{tx('Clear paths')}</div>
+        {state.notes.length > 0 && <div onClick={run(askClearNotes)} style={row}><span style={{ width: 20, textAlign: 'center' }}>✎</span>{tx('Clear drawings & labels')}</div>}
+        <div onClick={run(askResetAll)} style={{ ...row, color: '#e0806f' }}><span style={{ width: 20, textAlign: 'center' }}>↺</span>{tx('Reset board')}</div>
       </div>
     </div>
   )
@@ -427,10 +428,10 @@ function FullScreenCamera() {
       <div style={landscape
         ? { position: 'absolute', top: 'calc(64px + env(safe-area-inset-top, 0px))', right: 16, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }
         : { position: 'absolute', top: 'calc(70px + env(safe-area-inset-top, 0px))', left: 16, zIndex: 60, display: 'flex', gap: 8 }}>
-        <div onClick={() => setCam3d('court')} style={pill(state.cam3d === 'court')}>Court</div>
-        <div onClick={() => (state.cam3d === 'pov' ? cyclePov() : setCam3d('pov'))} style={pill(state.cam3d === 'pov')}>{pov ? 'Player ' + (pov.label || '') : 'Player'}</div>
-        <div onClick={() => setCam3d('free')} style={pill(state.cam3d === 'free')}>Free</div>
-        <div onClick={() => setPaths3d(!state.paths3d)} style={pill(state.paths3d)}>Paths</div>
+        <div onClick={() => setCam3d('court')} style={pill(state.cam3d === 'court')}>{tx('Court')}</div>
+        <div onClick={() => (state.cam3d === 'pov' ? cyclePov() : setCam3d('pov'))} style={pill(state.cam3d === 'pov')}>{pov ? tx('Player {0}', pov.label || '') : tx('Player')}</div>
+        <div onClick={() => setCam3d('free')} style={pill(state.cam3d === 'free')}>{tx('Free')}</div>
+        <div onClick={() => setPaths3d(!state.paths3d)} style={pill(state.paths3d)}>{tx('Paths')}</div>
       </div>
       {/* the key to the route colours: below the buttons upright, up in the left corner when wide */}
       <RouteKey style={landscape
@@ -623,9 +624,7 @@ function FullScreenTools() {
         ⠿
       </div>
       {showHint && (
-        <div style={{ flex: 'none', padding: '4px 6px', borderRadius: 8, ...keycap(), color: '#101012', fontSize: 8, fontWeight: 700, letterSpacing: '.2px', whiteSpace: 'nowrap' }}>
-          Hold to move
-        </div>
+        <div style={{ flex: 'none', padding: '4px 6px', borderRadius: 8, ...keycap(), color: '#101012', fontSize: 8, fontWeight: 700, letterSpacing: '.2px', whiteSpace: 'nowrap' }}>{tx('Hold to move')}</div>
       )}
       <ScrollX axis={landscape ? 'y' : 'x'} style={stripStyle}>
         {tools.map(([id, icon, label]) => {
@@ -640,7 +639,7 @@ function FullScreenTools() {
         })}
         <div onClick={() => onToolClick(undo)} style={tileStyle(false)}>
           <div style={{ fontSize: 12.5, lineHeight: '13px', height: 13, fontWeight: 700, fontFamily: COND }}>↺︎</div>
-          <div style={{ fontSize: landscape ? 9.5 : 8.5, lineHeight: '10px', fontWeight: 600, letterSpacing: '.1px', whiteSpace: 'nowrap' }}>Undo</div>
+          <div style={{ fontSize: landscape ? 9.5 : 8.5, lineHeight: '10px', fontWeight: 600, letterSpacing: '.1px', whiteSpace: 'nowrap' }}>{tx('Undo')}</div>
         </div>
       </ScrollX>
     </div>
@@ -687,8 +686,8 @@ export default function Board() {
     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: landscape ? 'row' : 'column', background: '#0b0b0d', padding: fullScreen ? 0 : landscape ? 14 : 'var(--safe-top) 0 calc(var(--safe-bottom) - 4px) 0', overflow: 'hidden' }}>
       {fullScreen && (
         <>
-          <div onClick={exitFullScreen} title="Exit full screen" aria-label="Exit full screen" role="button" style={{ position: 'absolute', top: 'calc(14px + env(safe-area-inset-top, 0px))', right: 14, zIndex: 60, width: 40, height: 40, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,10,12,.62)', color: '#fff', cursor: 'pointer' }}><FsIcon exit size={20} /></div>
-          <div onClick={() => setView3d(!state.view3d)} title="3D view" aria-label="3D view" role="button" aria-pressed={use3d} style={{ position: 'absolute', top: 'calc(14px + env(safe-area-inset-top, 0px))', right: 62, zIndex: 60, display: webgl3dSupported() ? 'flex' : 'none', width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', background: use3d ? ACCENT : 'rgba(10,10,12,.62)', color: use3d ? '#101012' : '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>3D</div>
+          <div onClick={exitFullScreen} title={tx('Exit full screen')} aria-label={tx('Exit full screen')} role="button" style={{ position: 'absolute', top: 'calc(14px + env(safe-area-inset-top, 0px))', right: 14, zIndex: 60, width: 40, height: 40, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,10,12,.62)', color: '#fff', cursor: 'pointer' }}><FsIcon exit size={20} /></div>
+          <div onClick={() => setView3d(!state.view3d)} title={tx('3D view')} aria-label={tx('3D view')} role="button" aria-pressed={use3d} style={{ position: 'absolute', top: 'calc(14px + env(safe-area-inset-top, 0px))', right: 62, zIndex: 60, display: webgl3dSupported() ? 'flex' : 'none', width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', background: use3d ? ACCENT : 'rgba(10,10,12,.62)', color: use3d ? '#101012' : '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>3D</div>
           {use3d ? <FullScreenCamera /> : <FullScreenTools />}
           {noteBarOn && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 'calc(72px + env(safe-area-inset-bottom, 0px))', zIndex: 70, maxWidth: 520, margin: '0 auto' }}><NoteBar floating /></div>}
           <FullScreenControls />

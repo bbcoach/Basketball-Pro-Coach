@@ -1,3 +1,4 @@
+import { tx } from './i18n'
 // Pulls a league's schedule from a federation's own public site, via the
 // same Worker that hosts cloud sync (see cloudSync.js) — reused here purely
 // for its deploy pipeline, this route shares no data or code path with sync.
@@ -10,9 +11,9 @@ const WORKER_URL = 'https://basketball-pro-coach-sync.ralph-arnold.workers.dev'
 // by league (Germany), or a whole team-page link for one keyed by team
 // (France, whose schedule pages have no single "league id" to speak of).
 export const SOURCES = [
-  { id: 'germany', label: 'Germany — basketball-bund.net', idHint: 'The number after "liga_id=" in your league’s URL on basketball-bund.net' },
-  { id: 'france', label: 'France — competitions.ffbb.com', idHint: 'Paste the link to your team’s page on competitions.ffbb.com (find it under Compétitions → your région → comité → club → équipe)' },
-  { id: 'norway', label: 'Norway — basket.no', idHint: 'The number after "tournamentId=" in your league’s URL on kamper.basket.no' },
+  { id: 'germany', label: tx('Germany — basketball-bund.net'), idHint: tx('The number after "liga_id=" in your league’s URL on basketball-bund.net') },
+  { id: 'france', label: tx('France — competitions.ffbb.com'), idHint: tx('Paste the link to your team’s page on competitions.ffbb.com (find it under Compétitions → your région → comité → club → équipe)') },
+  { id: 'norway', label: tx('Norway — basket.no'), idHint: tx('The number after "tournamentId=" in your league’s URL on kamper.basket.no') },
 ]
 
 // A pasted id may be the bare thing the Worker wants (Germany's liga_id) or
@@ -27,7 +28,7 @@ function cleanId(id) {
 export async function fetchSchedule(source, id) {
   const res = await fetch(`${WORKER_URL}/schedule/${source}/${cleanId(id)}`)
   const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error((body && body.error) || 'Could not load that schedule.')
+  if (!res.ok) throw new Error((body && body.error) || tx('Could not load that schedule.'))
   return body
 }
 
