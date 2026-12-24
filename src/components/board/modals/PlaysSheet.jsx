@@ -4,10 +4,11 @@ import { raised, COND, keycap, field, centred } from '../../../theme'
 import { maxStepOf } from '../../../lib/board-geometry'
 import { kindOf, KIND_LABEL } from '../../../lib/playKind'
 import { plural } from '../../../lib/dates'
+import { tx } from '../../../lib/i18n'
 
 function playMeta(p) {
   const steps = p.steps || maxStepOf(p.players.concat([p.ball]))
-  return (p.view === 'half' ? 'Halfcourt' : 'Fullcourt') + ' · ' + plural(p.players.length, 'player') + ' · ' + (steps === 1 ? '1 step' : steps + ' steps')
+  return (p.view === 'half' ? tx('Halfcourt') : tx('Fullcourt')) + ' · ' + plural(p.players.length, 'player') + ' · ' + tx('{0} {0|step|steps}', steps)
 }
 
 export default function PlaysSheet() {
@@ -51,25 +52,25 @@ export default function PlaysSheet() {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 80, background: 'rgba(9,9,11,.96)', display: 'flex', flexDirection: 'column', padding: 'calc(var(--safe-top) + 4px) 20px var(--safe-bottom)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingBottom: 10 }}>
-        <div style={{ fontFamily: COND, fontStyle: 'italic', fontWeight: 800, fontSize: 20, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>My library</div>
-        <div onClick={closeSheet} style={{ padding: '7px 13px', borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Done</div>
+        <div style={{ fontFamily: COND, fontStyle: 'italic', fontWeight: 800, fontSize: 20, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('My library')}</div>
+        <div onClick={closeSheet} style={{ padding: '7px 13px', borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{tx('Done')}</div>
       </div>
       <div style={{ display: 'flex', gap: 6, paddingBottom: 10 }}>
-        <div onClick={openImport} style={{ flex: 1, textAlign: 'center', padding: '8px 10px', borderRadius: 12, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.75)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Import</div>
+        <div onClick={openImport} style={{ flex: 1, textAlign: 'center', padding: '8px 10px', borderRadius: 12, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.75)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{tx('Import')}</div>
       </div>
       <div style={{ display: 'flex', gap: 6, paddingBottom: 12 }}>
         <input
-          type="text" value={nameDraft} onChange={(e) => set({ nameDraft: e.target.value })} placeholder={kindDraft === 'drill' ? 'Drill name' : 'Play name'}
+          type="text" value={nameDraft} onChange={(e) => set({ nameDraft: e.target.value })} placeholder={kindDraft === 'drill' ? tx('Drill name') : tx('Play name')}
           style={{ flex: 1, minWidth: 0, ...field() }}
         />
-        {seg('play', 'Play')}
-        {seg('drill', 'Drill')}
-        <div onClick={savePlay} style={{ ...centred, padding: '9px 14px', borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Save</div>
+        {seg('play', tx('Play'))}
+        {seg('drill', tx('Drill'))}
+        <div onClick={savePlay} style={{ ...centred, padding: '9px 14px', borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{tx('Save')}</div>
       </div>
       <div style={{ display: 'flex', background: 'rgba(255,255,255,.06)', borderRadius: 12, padding: 3, gap: 2, marginBottom: 10 }}>
-        {tab('all', 'All ' + plays.length)}
-        {tab('play', 'Plays ' + count('play'))}
-        {tab('drill', 'Drills ' + count('drill'))}
+        {tab('all', tx('All {0}', plays.length))}
+        {tab('play', tx('Plays {0}', count('play')))}
+        {tab('drill', tx('Drills {0}', count('drill')))}
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((p) => (
@@ -81,16 +82,16 @@ export default function PlaysSheet() {
               </div>
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)' }}>{playMeta(p)}</div>
             </div>
-            <div onClick={() => sharePlay(p)} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(232,177,60,.14)', color: ACCENT, fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>Share</div>
+            <div onClick={() => sharePlay(p)} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(232,177,60,.14)', color: ACCENT, fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}>{tx('Share')}</div>
             <div onClick={() => renamePlay(p)} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.6)', fontSize: 12, cursor: 'pointer' }}>✎</div>
-            <div onClick={() => askConfirm({ title: 'Delete play', message: `Delete "${p.name}"? This can't be undone.`, onConfirm: () => removePlay(p) })} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.6)', fontSize: 12, cursor: 'pointer' }}>✕</div>
+            <div onClick={() => askConfirm({ title: tx('Delete play'), message: tx('Delete "{0}"? This can\'t be undone.', p.name), onConfirm: () => removePlay(p) })} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.6)', fontSize: 12, cursor: 'pointer' }}>✕</div>
           </div>
         ))}
         {!shown.length && (
           <div style={{ padding: '16px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>
             {plays.length
-              ? `Nothing filed under ${libFilter === 'drill' ? 'Drills' : 'Plays'} yet.`
-              : 'Nothing saved yet — arrange the court, draw the paths, then name it and hit Save.'}
+              ? tx('Nothing filed under {0} yet.', libFilter === 'drill' ? tx('Drills') : tx('Plays'))
+              : tx('Nothing saved yet — arrange the court, draw the paths, then name it and hit Save.')}
           </div>
         )}
       </div>

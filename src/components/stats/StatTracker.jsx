@@ -13,6 +13,7 @@ import { TEAM_NAME } from '../../state/config'
 import { useLandscape } from '../../lib/useLandscape'
 import { useWakeLock } from '../../lib/useWakeLock'
 import { fmtDate } from '../../lib/dates'
+import { tx } from '../../lib/i18n'
 
 // Two-team tracking folds the active team's roster and any imported
 // opposing roster into one list, each player tagged with which side they're
@@ -55,8 +56,8 @@ function sortedRoster(roster, onCourt) {
 }
 
 function gameTitle(g) {
-  if (g.type === 'practice') return 'Free play'
-  return g.opponent ? 'vs ' + g.opponent : 'New game'
+  if (g.type === 'practice') return tx('Free play')
+  return g.opponent ? 'vs ' + g.opponent : tx('New game')
 }
 
 function GamesTab() {
@@ -65,8 +66,8 @@ function GamesTab() {
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-        <div onClick={() => newGame('game')} style={{ flex: 1, padding: 12, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>＋ New game</div>
-        <div onClick={() => newGame('practice')} style={{ flex: 1, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>＋ Free play</div>
+        <div onClick={() => newGame('game')} style={{ flex: 1, padding: 12, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('＋ New game')}</div>
+        <div onClick={() => newGame('practice')} style={{ flex: 1, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('＋ Free play')}</div>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {games.map((g) => {
@@ -79,7 +80,7 @@ function GamesTab() {
                 {/* Our points are dropped from this line whenever the result
                     badge is showing them anyway — otherwise the same number
                     appears twice in one row. */}
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)' }}>{fmtDate(g.date)}{g.time ? ' · ' + g.time : ''}{res ? '' : ' · ' + t.pts + ' pts'} · {g.log.length} logged</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,.45)' }}>{tx('{0}{1}{2} · {3} logged', fmtDate(g.date), g.time ? ' · ' + g.time : '', res ? '' : ' ' + tx('· {0} pts', t.pts), g.log.length)}</div>
               </div>
               {/* A loss takes the warning orange rather than the destructive
                   red used for delete — losing a game is not an error. */}
@@ -89,11 +90,11 @@ function GamesTab() {
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.8)' }}>{res.us}:{res.them}</span>
                 </div>
               )}
-              <div onClick={() => askConfirm({ title: 'Delete game', message: `Delete ${gameTitle(g)} (${fmtDate(g.date)})? ${g.log.length} logged actions will be lost.`, onConfirm: () => removeGame(g) })} style={{ padding: '7px 10px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✕</div>
+              <div onClick={() => askConfirm({ title: tx('Delete game'), message: tx('Delete {0} ({1})? {2} logged actions will be lost.', gameTitle(g), fmtDate(g.date), g.log.length), onConfirm: () => removeGame(g) })} style={{ padding: '7px 10px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✕</div>
             </div>
           )
         })}
-        {!games.length && <div style={{ padding: '12px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>No games yet — start a new game or free play above. Past games stay here so you can pull them up again later.</div>}
+        {!games.length && <div style={{ padding: '12px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>{tx('No games yet — start a new game or free play above. Past games stay here so you can pull them up again later.')}</div>}
       </div>
     </div>
   )
@@ -103,7 +104,7 @@ function NoActiveGame() {
   const { set } = useApp()
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 30px' }}>
-      <ActionHint text="No game selected yet." actionLabel="Go to Games" onAction={() => set({ statsTab: 'games' })} />
+      <ActionHint text={tx('No game selected yet.')} actionLabel={tx('Go to Games')} onAction={() => set({ statsTab: 'games' })} />
     </div>
   )
 }
@@ -116,12 +117,9 @@ function TwoTeamToggle({ game }) {
         onClick={toggleTwoTeam}
         style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '7px 11px', borderRadius: 12, fontSize: 11.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: game.twoTeam ? ACCENT : 'rgba(255,255,255,.06)', color: game.twoTeam ? '#101012' : 'rgba(255,255,255,.6)' }}
       >
-        <span style={{ fontSize: 12 }}>{game.twoTeam ? '☑' : '☐'}</span> Track two teams
-      </div>
+        <span style={{ fontSize: 12 }}>{game.twoTeam ? '☑' : '☐'}</span>{' '}{tx('Track two teams')}</div>
       {game.twoTeam && (
-        <div onClick={() => set({ twoTeamModalOpen: true })} style={{ padding: '7px 11px', borderRadius: 12, fontSize: 11.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.7)' }}>
-          Manage teams →
-        </div>
+        <div onClick={() => set({ twoTeamModalOpen: true })} style={{ padding: '7px 11px', borderRadius: 12, fontSize: 11.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.7)' }}>{tx('Manage teams →')}</div>
       )}
     </div>
   )
@@ -135,7 +133,7 @@ function TwoTeamToggle({ game }) {
 function GameMetaSummary({ game, score }) {
   const isGame = game.type === 'game'
   const summary = fmtDate(game.date) + (game.time ? ' · ' + game.time : '') +
-    (isGame ? ' · ' + (game.opponent ? 'vs ' + game.opponent : 'Opponent TBD') + (game.home ? ' · ' + (game.home === 'home' ? 'Home' : 'Away') : '') : ' · Free play')
+    (isGame ? ' · ' + (game.opponent ? 'vs ' + game.opponent : tx('Opponent TBD')) + (game.home ? ' · ' + (game.home === 'home' ? tx('Home') : tx('Away')) : '') : tx(' · Free play'))
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 18px 10px' }}>
       <div style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{summary}</div>
@@ -161,11 +159,11 @@ function GameMetaEditor({ game }) {
         />
         {isGame ? (
           <input
-            type="text" value={game.opponent} onChange={(e) => setGameOpponent(e.target.value)} placeholder="Opponent name"
+            type="text" value={game.opponent} onChange={(e) => setGameOpponent(e.target.value)} placeholder={tx('Opponent name')}
             style={{ flex: 1, minWidth: 0, ...field() }}
           />
         ) : (
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 4px', fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.5)' }}>Free play</div>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', padding: '0 4px', fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.5)' }}>{tx('Free play')}</div>
         )}
       </div>
       {isGame && (
@@ -173,17 +171,13 @@ function GameMetaEditor({ game }) {
           <div
             onClick={() => setGameHome(game.home === 'home' ? '' : 'home')}
             style={{ ...centred, flex: 'none', padding: '8px 11px', borderRadius: 12, fontSize: 12, fontWeight: 600, cursor: 'pointer', background: game.home === 'home' ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.06)', color: game.home === 'home' ? '#fff' : 'rgba(255,255,255,.6)', border: '1px solid ' + (game.home === 'home' ? ACCENT : 'transparent') }}
-          >
-            Home
-          </div>
+          >{tx('Home')}</div>
           <div
             onClick={() => setGameHome(game.home === 'away' ? '' : 'away')}
             style={{ ...centred, flex: 'none', padding: '8px 11px', borderRadius: 12, fontSize: 12, fontWeight: 600, cursor: 'pointer', background: game.home === 'away' ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.06)', color: game.home === 'away' ? '#fff' : 'rgba(255,255,255,.6)', border: '1px solid ' + (game.home === 'away' ? ACCENT : 'transparent') }}
-          >
-            Away
-          </div>
+          >{tx('Away')}</div>
           <input
-            type="text" value={game.location || ''} onChange={(e) => setGameLocation(e.target.value)} placeholder="Location (optional)"
+            type="text" value={game.location || ''} onChange={(e) => setGameLocation(e.target.value)} placeholder={tx('Location (optional)')}
             style={{ flex: 1, minWidth: 0, ...field() }}
           />
         </div>
@@ -229,7 +223,7 @@ function PlayerRow({ p, log, onCourt, selPlayer, selectStatPlayer, toggleCourt, 
       <div style={{ flex: 1, minWidth: 0, fontSize: compact ? 12.5 : 13, fontWeight: 600, color: court ? '#fff' : 'rgba(255,255,255,.55)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
       {compact
         ? <div key={bump.key} className={bump.fresh ? 'stat-bump' : undefined} style={{ fontSize: 11, fontWeight: 700, color: ACCENT, flex: 'none' }}>{t.pts}</div>
-        : <div key={bump.key} className={bump.fresh ? 'stat-bump' : undefined} style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', flex: 'none' }}>{t.pts} PTS · {t.reb} REB · {t.ast} AST</div>}
+        : <div key={bump.key} className={bump.fresh ? 'stat-bump' : undefined} style={{ fontSize: 11, color: 'rgba(255,255,255,.5)', flex: 'none' }}>{tx('{0} PTS · {1} REB · {2} AST', t.pts, t.reb, t.ast)}</div>}
       <div
         onClick={(e) => { e.stopPropagation(); toggleCourt(p) }}
         style={{ padding: compact ? '4px 7px' : '5px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700, letterSpacing: '.4px', cursor: 'pointer', flex: 'none', background: court ? '#5bbf72' : 'rgba(255,255,255,.05)', color: court ? '#101012' : 'rgba(255,255,255,.5)', border: '1px solid ' + (court ? '#5bbf72' : 'rgba(255,255,255,.1)') }}
@@ -301,7 +295,7 @@ function OppScoreBar({ game, ourPts }) {
           <span style={{ ...num, fontSize: 15, color: 'rgba(255,255,255,.3)' }}>:</span>
           <span style={{ ...num, color: '#fff' }}>{them}</span>
         </div>
-        <div style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '.6px', textTransform: 'uppercase', color: 'rgba(255,255,255,.38)', marginTop: 3 }}>Us · them</div>
+        <div style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: '.6px', textTransform: 'uppercase', color: 'rgba(255,255,255,.38)', marginTop: 3 }}>{tx('Us · them')}</div>
       </div>
       {OPP_DEFS.map((o) => (
         <div
@@ -320,7 +314,7 @@ function LastActionBar({ lastAction, selPlayer, undoStat }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <div style={{ flex: 1, minWidth: 0, fontSize: 11, color: selPlayer ? 'rgba(255,255,255,.45)' : 'rgba(255,255,255,.75)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{lastAction}</div>
-      <div onClick={undoStat} style={{ padding: '7px 11px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>Undo</div>
+      <div onClick={undoStat} style={{ padding: '7px 11px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>{tx('Undo')}</div>
     </div>
   )
 }
@@ -335,20 +329,20 @@ function LiveTab({ game }) {
   // anyway squeezed the flex-1 player list area down to a sliver on short
   // screens, visually overlapping it with the "No players yet" hint above.
   const promptOpen = players.length > 0 && !(selPlayer && onCourt.indexOf(selPlayer) >= 0)
-  const promptText = !selPlayer ? 'Select a player above to start logging' : 'On the bench — tap the OFF badge in his row to sub him in'
+  const promptText = !selPlayer ? tx('Select a player above to start logging') : tx('On the bench — tap the OFF badge in his row to sub him in')
 
   let lastAction
-  if (!selPlayer) lastAction = players.length ? 'Select a player, then tap a stat' : 'Add players under “Roster” first'
+  if (!selPlayer) lastAction = players.length ? tx('Select a player, then tap a stat') : tx('Add players under “Roster” first')
   else if (onCourt.indexOf(selPlayer) < 0) {
     const bp = players.find((x) => x.id === selPlayer)
-    lastAction = (bp ? (bp.num ? '#' + bp.num + ' ' : '') + bp.name : 'This player') + ' is on the bench — tap the OFF badge to sub him in'
+    lastAction = tx('{0} is on the bench — tap the OFF badge to sub him in', bp ? (bp.num ? '#' + bp.num + ' ' : '') + bp.name : tx('This player'))
   } else {
     const e = log[log.length - 1]
-    if (!e) lastAction = 'Tap a stat to log it'
+    if (!e) lastAction = tx('Tap a stat to log it')
     // An opponent basket has no player to name, and running it through the
     // roster lookup below would print the useless "Last: player — …".
-    else if (e.p === OPP_ID) lastAction = 'Last: ' + STAT_LABEL[e.k]
-    else { const p = players.find((x) => x.id === e.p); lastAction = 'Last: ' + (p ? (p.num ? '#' + p.num + ' ' : '') + p.name : 'player') + ' — ' + STAT_LABEL[e.k] }
+    else if (e.p === OPP_ID) lastAction = tx('Last: {0}', STAT_LABEL[e.k])
+    else { const p = players.find((x) => x.id === e.p); lastAction = tx('Last: {0} — {1}', p ? (p.num ? '#' + p.num + ' ' : '') + p.name : 'player', STAT_LABEL[e.k]) }
   }
 
   const rowProps = { log, selPlayer, selectStatPlayer, toggleCourt, compact: landscape }
@@ -373,20 +367,20 @@ function LiveTab({ game }) {
         <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 10, padding: '0 18px 10px' }}>
           {game.twoTeam ? (
             <>
-              <PlayerColumn title={game.teamAName || 'Team A'} players={players.filter((p) => p.side === 'A')} onCourt={onCourt} style={{ flex: 1, minWidth: 0, minHeight: 92, overflowY: 'auto' }} {...rowProps} />
-              <PlayerColumn title={game.teamBName || 'Team B'} players={players.filter((p) => p.side === 'B')} onCourt={onCourt} style={{ flex: 1, minWidth: 0, minHeight: 92, overflowY: 'auto' }} {...rowProps} />
+              <PlayerColumn title={game.teamAName || tx('Team A')} players={players.filter((p) => p.side === 'A')} onCourt={onCourt} style={{ flex: 1, minWidth: 0, minHeight: 92, overflowY: 'auto' }} {...rowProps} />
+              <PlayerColumn title={game.teamBName || tx('Team B')} players={players.filter((p) => p.side === 'B')} onCourt={onCourt} style={{ flex: 1, minWidth: 0, minHeight: 92, overflowY: 'auto' }} {...rowProps} />
             </>
           ) : (
             <PlayerColumn players={players} onCourt={onCourt} style={{ flex: 1, minWidth: 0, minHeight: 92, overflowY: 'auto' }} {...rowProps} />
           )}
-          {!players.length && <div style={{ padding: '10px 2px' }}><ActionHint text="No players yet." actionLabel="Add roster" onAction={() => set({ statsTab: 'roster' })} /></div>}
+          {!players.length && <div style={{ padding: '10px 2px' }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} /></div>}
           <div style={{ flex: '0 0 260px', display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {promptOpen ? <div style={{ flex: 1, minWidth: 0 }}><PromptHint text={promptText} /></div> : <div style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'rgba(255,255,255,.45)', overflow: 'hidden' }}>{lastAction}</div>}
             </div>
             <StatPad {...padProps} columns={4} />
             {showOpp && <OppScoreBar game={game} ourPts={teamTally(log).pts} />}
-            <div onClick={undoStat} style={{ flex: 'none', padding: '7px 11px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Undo</div>
+            <div onClick={undoStat} style={{ flex: 'none', padding: '7px 11px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Undo')}</div>
           </div>
         </div>
       </div>
@@ -408,9 +402,9 @@ function LiveTab({ game }) {
         <div style={{ flex: 1, minHeight: 92, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5, padding: '0 18px 10px' }}>
           {game.twoTeam ? (
             <>
-              <ScoreBar teamAName={game.teamAName || 'Team A'} teamBName={game.teamBName || 'Team B'} ptsA={sidePts(players, log, 'A')} ptsB={sidePts(players, log, 'B')} style={{ padding: '0 0 6px' }} />
-              <PlayerColumn title={game.teamAName || 'Team A'} players={players.filter((p) => p.side === 'A')} onCourt={onCourt} {...rowProps} />
-              <PlayerColumn title={game.teamBName || 'Team B'} players={players.filter((p) => p.side === 'B')} onCourt={onCourt} style={{ marginTop: 6 }} {...rowProps} />
+              <ScoreBar teamAName={game.teamAName || tx('Team A')} teamBName={game.teamBName || tx('Team B')} ptsA={sidePts(players, log, 'A')} ptsB={sidePts(players, log, 'B')} style={{ padding: '0 0 6px' }} />
+              <PlayerColumn title={game.teamAName || tx('Team A')} players={players.filter((p) => p.side === 'A')} onCourt={onCourt} {...rowProps} />
+              <PlayerColumn title={game.teamBName || tx('Team B')} players={players.filter((p) => p.side === 'B')} onCourt={onCourt} style={{ marginTop: 6 }} {...rowProps} />
             </>
           ) : (
             <PlayerColumn players={players} onCourt={onCourt} {...rowProps} />
@@ -422,7 +416,7 @@ function LiveTab({ game }) {
         // region can get squeezed down to a sliver, clipping this hint to
         // just its top edge instead of showing it. A plain block always
         // renders at its full height.
-        <div style={{ padding: '10px 18px' }}><ActionHint text="No players yet." actionLabel="Add roster" onAction={() => set({ statsTab: 'roster' })} /></div>
+        <div style={{ padding: '10px 18px' }}><ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} /></div>
       )}
 
       {promptOpen && <div style={{ margin: '0 18px 8px' }}><PromptHint text={promptText} /></div>}
@@ -451,8 +445,8 @@ function BoxTable({ players, log, title, game, setPlayedFlag }) {
     <div style={{ minWidth: 38 + 150 + BOX_HEAD.length * 46, display: 'flex', flexDirection: 'column', gap: 3, marginBottom: title ? 14 : 0 }}>
       {title && <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', padding: '0 6px 4px' }}>{title}</div>}
       <div style={{ display: 'flex', padding: '0 6px 6px', fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>
-        <div style={{ width: 38, flex: 'none' }}>GP</div>
-        <div style={{ width: 150, flex: 'none' }}>Player</div>
+        <div style={{ width: 38, flex: 'none' }}>{tx('GP')}</div>
+        <div style={{ width: 150, flex: 'none' }}>{tx('Player')}</div>
         {BOX_HEAD.map((h) => <div key={h} style={{ width: 46, flex: 'none', textAlign: 'center' }}>{h}</div>)}
       </div>
       {players.map((p) => {
@@ -470,7 +464,7 @@ function BoxTable({ players, log, title, game, setPlayedFlag }) {
           <div key={p.id} style={{ display: 'flex', alignItems: 'center', padding: '9px 6px', borderRadius: 12, background: 'rgba(255,255,255,.05)', fontSize: 12, color: '#fff', opacity: played ? 1 : 0.55 }}>
             {/* played / did not play: what the Season tab counts as a game played */}
             <div
-              onClick={() => setPlayedFlag(p.id, !played)} role="checkbox" aria-checked={played} aria-label={'Played: ' + p.name}
+              onClick={() => setPlayedFlag(p.id, !played)} role="checkbox" aria-checked={played} aria-label={tx('Played: {0}', p.name)}
               style={{ width: 38, flex: 'none', display: 'flex', alignItems: 'center', cursor: 'pointer', alignSelf: 'stretch' }}
             >
               <div style={{ width: 22, height: 22, borderRadius: 7, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', background: played ? ACCENT : 'transparent', border: '2px solid ' + (played ? ACCENT : 'rgba(255,255,255,.3)'), color: '#101012', fontSize: 13, fontWeight: 800 }}>{played ? '✓' : ''}</div>
@@ -483,7 +477,7 @@ function BoxTable({ players, log, title, game, setPlayedFlag }) {
           </div>
         )
       })}
-      {!players.length && <div style={{ padding: '8px 6px', fontSize: 11.5, color: 'rgba(255,255,255,.4)' }}>No players.</div>}
+      {!players.length && <div style={{ padding: '8px 6px', fontSize: 11.5, color: 'rgba(255,255,255,.4)' }}>{tx('No players.')}</div>}
     </div>
   )
 }
@@ -495,8 +489,8 @@ function BoxTab({ game }) {
   const players = gamePlayers(roster, game)
   const nPlayed = players.filter((p) => playedIn(game, p.id)).length
   const allPlayed = nPlayed === players.length
-  const teamAName = game.teamAName || 'Team A'
-  const teamBName = game.teamBName || 'Team B'
+  const teamAName = game.teamAName || tx('Team A')
+  const teamBName = game.teamBName || tx('Team B')
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
@@ -506,8 +500,8 @@ function BoxTab({ game }) {
       {players.length > 0 && (
         // who counts as having played: the GP boxes below, also all at once
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 2px 8px', fontSize: 12, color: 'rgba(255,255,255,.6)', fontWeight: 600 }}>
-          <span style={{ flex: 1 }}>{nPlayed} of {players.length} played — tick who counts as a game played</span>
-          <div onClick={() => setPlayedFlag(players.map((p) => p.id), !allPlayed)} style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{allPlayed ? 'None' : 'All'}</div>
+          <span style={{ flex: 1 }}>{tx('{0} of {1} played — tick who counts as a game played', nPlayed, players.length)}</span>
+          <div onClick={() => setPlayedFlag(players.map((p) => p.id), !allPlayed)} style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>{allPlayed ? tx('None') : tx('All')}</div>
         </div>
       )}
       {players.length ? (
@@ -524,12 +518,12 @@ function BoxTab({ game }) {
       ) : (
         // Not inside the flex:1/overflow:auto region above — that can get
         // squeezed to a sliver on a short screen, clipping this hint.
-        <ActionHint text="No players yet." actionLabel="Add roster" onAction={() => set({ statsTab: 'roster' })} />
+        <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} />
       )}
       <div style={{ display: 'flex', gap: 6, paddingTop: 12 }}>
-        <div onClick={() => { exportBoxPdf(players, log, TEAM_NAME, game); showToast('Opening PDF…') }} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>PDF</div>
-        <div onClick={() => { exportBoxCsv(players, log, game); showToast('CSV downloaded') }} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>CSV</div>
-        <div onClick={askReset} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.7)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>Reset</div>
+        <div onClick={() => { exportBoxPdf(players, log, TEAM_NAME, game); showToast(tx('Opening PDF…')) }} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>PDF</div>
+        <div onClick={() => { exportBoxCsv(players, log, game); showToast(tx('CSV downloaded')) }} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>CSV</div>
+        <div onClick={askReset} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.7)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>{tx('Reset')}</div>
       </div>
     </div>
   )
@@ -553,8 +547,8 @@ function SeasonTable({ rows }) {
   return (
     <div style={{ minWidth: 176 + 46 + SEASON_HEAD.length * 46, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div style={{ display: 'flex', padding: '0 6px 6px', fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>
-        <div style={{ width: 176, flex: 'none' }}>Player</div>
-        <div style={{ width: 46, flex: 'none', textAlign: 'center' }}>GP</div>
+        <div style={{ width: 176, flex: 'none' }}>{tx('Player')}</div>
+        <div style={{ width: 46, flex: 'none', textAlign: 'center' }}>{tx('GP')}</div>
         {SEASON_HEAD.map((h) => <div key={h} style={{ width: 46, flex: 'none', textAlign: 'center' }}>{h}</div>)}
       </div>
       {rows.map(({ p, t, gp }, i) => {
@@ -591,8 +585,8 @@ function SeasonPdfPicker({ withData, picked, setPicked, onCreate, onClose }) {
   return (
     <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Season PDF</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 12px', lineHeight: 1.5 }}>Choose the stats on the sheet. Ones nobody has numbers for are left out to start with.</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('Season PDF')}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 12px', lineHeight: 1.5 }}>{tx('Choose the stats on the sheet. Ones nobody has numbers for are left out to start with.')}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {SEASON_COLS.map((c) => {
             const on = picked.indexOf(c.id) >= 0
@@ -600,18 +594,18 @@ function SeasonPdfPicker({ withData, picked, setPicked, onCreate, onClose }) {
             return (
               <div key={c.id} onClick={() => toggle(c.id)} role="checkbox" aria-checked={on} style={{ minWidth: 58, padding: '8px 10px', boxSizing: 'border-box', textAlign: 'center', borderRadius: 11, cursor: 'pointer', fontSize: 13, fontWeight: 700, background: on ? ACCENT : 'rgba(255,255,255,.06)', color: on ? '#101012' : empty ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.85)', border: '1px solid ' + (on ? ACCENT : 'rgba(255,255,255,.1)') }}>
                 {c.label}
-                {empty && <div style={{ fontSize: 9, fontWeight: 600, opacity: 0.8, marginTop: 1 }}>no data</div>}
+                {empty && <div style={{ fontSize: 9, fontWeight: 600, opacity: 0.8, marginTop: 1 }}>{tx('no data')}</div>}
               </div>
             )
           })}
         </div>
         <div style={{ display: 'flex', gap: 6, margin: '12px 0' }}>
-          <div onClick={() => setPicked(withData)} style={quick}>Tracked only</div>
-          <div onClick={() => setPicked(SEASON_COLS.map((c) => c.id))} style={quick}>All</div>
+          <div onClick={() => setPicked(withData)} style={quick}>{tx('Tracked only')}</div>
+          <div onClick={() => setPicked(SEASON_COLS.map((c) => c.id))} style={quick}>{tx('All')}</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <div onClick={onClose} style={{ flex: 1, padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: 'rgba(255,255,255,.8)', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
-          <div onClick={picked.length ? onCreate : undefined} style={{ flex: 1.4, padding: 11, borderRadius: 12, background: picked.length ? ACCENT : 'rgba(255,255,255,.06)', color: picked.length ? '#101012' : 'rgba(255,255,255,.3)', fontSize: 13, fontWeight: 700, cursor: picked.length ? 'pointer' : 'default', textAlign: 'center' }}>Create PDF</div>
+          <div onClick={onClose} style={{ flex: 1, padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: 'rgba(255,255,255,.8)', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Cancel')}</div>
+          <div onClick={picked.length ? onCreate : undefined} style={{ flex: 1.4, padding: 11, borderRadius: 12, background: picked.length ? ACCENT : 'rgba(255,255,255,.06)', color: picked.length ? '#101012' : 'rgba(255,255,255,.3)', fontSize: 13, fontWeight: 700, cursor: picked.length ? 'pointer' : 'default', textAlign: 'center' }}>{tx('Create PDF')}</div>
         </div>
       </div>
     </div>
@@ -638,12 +632,10 @@ function SeasonTab() {
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
       <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.4)', padding: '0 6px 10px' }}>
-        {games.length} game{games.length === 1 ? '' : 's'} tracked
-        {/* Only games whose opponent score was actually kept can count
+        {tx('{0} {0|game|games} tracked', games.length)}{/* Only games whose opponent score was actually kept can count
             towards a record, so this stays absent until one is. */}
         {rec.tracked > 0 && <> · <span style={{ color: 'rgba(255,255,255,.7)', fontWeight: 700 }}>{rec.w}W–{rec.l}L{rec.t ? '–' + rec.t + 'T' : ''}</span></>}
-        {' '}· PTS totals the season, the rest average per game played
-      </div>
+        {tx('{0}· PTS totals the season, the rest average per game played', ' ')}</div>
       {roster.length ? (
         <ScrollX style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
           <SeasonTable rows={rows} />
@@ -651,7 +643,7 @@ function SeasonTab() {
       ) : (
         // Not inside the flex:1/overflow:auto region above — that can get
         // squeezed to a sliver on a short screen, clipping this hint.
-        <ActionHint text="No players yet." actionLabel="Add roster" onAction={() => set({ statsTab: 'roster' })} />
+        <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ statsTab: 'roster' })} />
       )}
       <div style={{ display: 'flex', gap: 6, paddingTop: 12 }}>
         <div onClick={() => setPdfPick(seasonColsWithData(roster, games))} style={{ flex: 1, textAlign: 'center', padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>PDF</div>
@@ -659,7 +651,7 @@ function SeasonTab() {
       {pdfPick && (
         <SeasonPdfPicker
           withData={seasonColsWithData(roster, games)} picked={pdfPick} setPicked={setPdfPick} onClose={() => setPdfPick(null)}
-          onCreate={() => { exportSeasonPdf(roster, games, TEAM_NAME, pdfPick); setPdfPick(null); showToast('Opening PDF…') }}
+          onCreate={() => { exportSeasonPdf(roster, games, TEAM_NAME, pdfPick); setPdfPick(null); showToast(tx('Opening PDF…')) }}
         />
       )}
     </div>
@@ -674,12 +666,12 @@ function ResetModal() {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
       <div style={{ width: '100%', maxWidth: 320, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Reset game</div>
-        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 14px', lineHeight: 1.5 }}>{logLen} logged actions for {state.roster.length} players. This cannot be undone.</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('Reset game')}</div>
+        <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 14px', lineHeight: 1.5 }}>{tx('{0} logged actions for {1} players. This cannot be undone.', logLen, state.roster.length)}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div onClick={resetGame} style={{ padding: 11, borderRadius: 12, background: '#c0392b', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Clear all stats</div>
-          <div onClick={resetRoster} style={{ padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Clear stats and roster</div>
-          <div onClick={closeReset} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
+          <div onClick={resetGame} style={{ padding: 11, borderRadius: 12, background: '#c0392b', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('Clear all stats')}</div>
+          <div onClick={resetRoster} style={{ padding: 11, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Clear stats and roster')}</div>
+          <div onClick={closeReset} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Cancel')}</div>
         </div>
       </div>
     </div>
@@ -710,25 +702,23 @@ function TwoTeamModal() {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.9)', display: 'flex', flexDirection: 'column', padding: 'calc(var(--safe-top) + 4px) 20px var(--safe-bottom)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingBottom: 14 }}>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 20, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Two teams</div>
-        <div onClick={() => set({ twoTeamModalOpen: false, importSheetOpen: false })} style={{ padding: '7px 13px', borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Done</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 20, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('Two teams')}</div>
+        <div onClick={() => set({ twoTeamModalOpen: false, importSheetOpen: false })} style={{ padding: '7px 13px', borderRadius: 12, background: 'rgba(255,255,255,.09)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{tx('Done')}</div>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', gap: 6 }}>
           <input
-            type="text" value={game.teamAName || ''} onChange={(e) => setTeamAName(e.target.value)} placeholder={activeTeamName || 'Team A'}
+            type="text" value={game.teamAName || ''} onChange={(e) => setTeamAName(e.target.value)} placeholder={activeTeamName || tx('Team A')}
             style={{ flex: 1, minWidth: 0, ...field() }}
           />
           <input
-            type="text" value={game.teamBName || ''} onChange={(e) => setTeamBName(e.target.value)} placeholder="Opponent"
+            type="text" value={game.teamBName || ''} onChange={(e) => setTeamBName(e.target.value)} placeholder={tx('Opponent')}
             style={{ flex: 1, minWidth: 0, ...field() }}
           />
         </div>
 
         <div>
-          <div onClick={openImportSheet} style={{ padding: '10px 12px', borderRadius: 12, ...raised(.06, .09), color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>
-            ⇩ Import another team's roster
-          </div>
+          <div onClick={openImportSheet} style={{ padding: '10px 12px', borderRadius: 12, ...raised(.06, .09), color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('⇩ Import another team\'s roster')}</div>
           {importSheetOpen && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8, padding: 10, borderRadius: 12, ...raised(.04, .07) }}>
               {otherTeams.map((t) => (
@@ -736,26 +726,25 @@ function TwoTeamModal() {
                   key={t.id} onClick={() => importTeamRoster(t.id)}
                   style={{ padding: '9px 11px', borderRadius: 12, background: 'rgba(255,255,255,.06)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}
                 >
-                  {t.name} · {t.roster.length} players
-                </div>
+                  {tx('{0} · {1} players', t.name, t.roster.length)}</div>
               ))}
-              {!otherTeams.length && <div style={{ padding: '4px 2px', fontSize: 11.5, color: 'rgba(255,255,255,.4)' }}>No other teams to import from — add one under “Teams & roster”.</div>}
-              <div onClick={closeImportSheet} style={{ padding: '7px 2px', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.5)', cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
+              {!otherTeams.length && <div style={{ padding: '4px 2px', fontSize: 11.5, color: 'rgba(255,255,255,.4)' }}>{tx('No other teams to import from — add one under “Teams & roster”.')}</div>}
+              <div onClick={closeImportSheet} style={{ padding: '7px 2px', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.5)', cursor: 'pointer', textAlign: 'center' }}>{tx('Cancel')}</div>
             </div>
           )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>Assign players</div>
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>{tx('Assign players')}</div>
           {players.map((p) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 12, ...raised(.05, .08) }}>
               <div style={{ width: 26, height: 26, flex: 'none', borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', ...chipSurface(.10), color: '#fff', fontWeight: 700, fontSize: 12 }}>{p.num || '–'}</div>
-              <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}{p.imported ? <span style={{ color: 'rgba(255,255,255,.4)', fontWeight: 500 }}> · imported</span> : ''}</div>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}{p.imported ? <span style={{ color: 'rgba(255,255,255,.4)', fontWeight: 500 }}>{' '}{tx('· imported')}</span> : ''}</div>
               {sidePill(p, 'A')}
               {sidePill(p, 'B')}
               {p.imported && (
                 <div
-                  onClick={() => askConfirm({ title: 'Remove player', message: `Remove ${p.name} from this game?`, onConfirm: () => removeImportedPlayer(p.id) })}
+                  onClick={() => askConfirm({ title: tx('Remove player'), message: tx('Remove {0} from this game?', p.name), onConfirm: () => removeImportedPlayer(p.id) })}
                   style={{ padding: '5px 8px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 11, cursor: 'pointer' }}
                 >
                   ✕
@@ -763,7 +752,7 @@ function TwoTeamModal() {
               )}
             </div>
           ))}
-          {!players.length && <div style={{ padding: '10px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)' }}>No players yet — add your roster or import another team's.</div>}
+          {!players.length && <div style={{ padding: '10px 2px', fontSize: 12, color: 'rgba(255,255,255,.4)' }}>{tx('No players yet — add your roster or import another team\'s.')}</div>}
         </div>
       </div>
     </div>
@@ -777,7 +766,7 @@ export default function StatTracker() {
   const teamName = teams.find((t) => t.id === activeTeamId)?.name
   const gameLine = (teamName ? teamName + ' · ' : '') + (game
     ? gameTitle(game) + ' · ' + fmtDate(game.date)
-    : (roster.length ? roster.length + ' players · ' + games.length + (games.length === 1 ? ' game' : ' games') : 'Set up your roster, then track a game'))
+    : (roster.length ? tx('{0} {0|player|players} · {1} {1|game|games}', roster.length, games.length) : tx('Set up your roster, then track a game')))
   // Landscape is mainly for the Live tab's two-team layout, where every
   // pixel of height matters — the portrait top/bottom padding below is
   // sized to clear a notch that, rotated, is no longer at the top anyway.
@@ -794,11 +783,11 @@ export default function StatTracker() {
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: landscape ? '16px env(safe-area-inset-right, 0px) 10px env(safe-area-inset-left, 0px)' : 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
-      <ScreenHeader title="Game stats" line={gameLine} onClose={closeStats} closeLabel={state.statsFrom === 'gameday' ? '‹ Back' : 'Menu'} />
-      <Tabs tabs={[['games', 'Games'], ['live', 'Live'], ['roster', 'Roster'], ['box', 'Box score'], ['season', 'Season']]} active={statsTab} onChange={(k) => set({ statsTab: k })} />
+      <ScreenHeader title={tx('Game stats')} line={gameLine} onClose={closeStats} closeLabel={state.statsFrom === 'gameday' ? tx('‹ Back') : tx('Menu')} />
+      <Tabs tabs={[['games', tx('Games')], ['live', tx('Live')], ['roster', tx('Roster')], ['box', tx('Box score')], ['season', tx('Season')]]} active={statsTab} onChange={(k) => set({ statsTab: k })} />
       {statsTab === 'games' && <GamesTab />}
       {statsTab === 'live' && (game ? <LiveTab game={game} /> : <NoActiveGame />)}
-      {statsTab === 'roster' && <RosterEditor emptyHint="Add every player once — the roster stays on this device for all games." />}
+      {statsTab === 'roster' && <RosterEditor emptyHint={tx('Add every player once — the roster stays on this device for all games.')} />}
       {statsTab === 'box' && (game ? <BoxTab game={game} /> : <NoActiveGame />)}
       {statsTab === 'season' && <SeasonTab />}
       <ResetModal />

@@ -15,6 +15,7 @@ import { h2 } from './ui'
 import { plural } from '../../lib/dates'
 import { saveJsonItem } from '../../lib/storage'
 import { BackHandler } from '../../lib/backNav'
+import { tx } from '../../lib/i18n'
 
 // Game Day: everything for a training game or a small tournament in one place.
 //   hub        what to do: a quick score, or a tournament (teams, bracket, results)
@@ -84,10 +85,10 @@ function MatchScreen({ T, setT, id, onDone }) {
       const c = m.clock
       const left = c && c.endAt ? Math.max(0, Math.ceil((c.endAt - Date.now()) / 1000)) : c ? c.left : dur
       setT({ ...nt, matches: nt.matches.map((x) => (x.id === id ? { ...x, clock: { dur: c ? c.dur : dur, left, endAt: null } } : x)) })
-      showToast('Result saved')
+      showToast(tx('Result saved'))
       onDone()
     }
-    if (lost) askConfirm({ title: 'Change a result', message: lost + ' later game' + (lost > 1 ? 's' : '') + ' depend on this one and will be played again.', confirmLabel: 'Save anyway', onConfirm: apply })
+    if (lost) askConfirm({ title: tx('Change a result'), message: tx('{0} later {0|game depends|games depend} on this one and will be played again.', lost), confirmLabel: tx('Save anyway'), onConfirm: apply })
     else apply()
   }
   const finish = () => { if (m.sa === m.sb && needsWinner(T, m)) setTie(true); else commit(undefined) }
@@ -95,11 +96,11 @@ function MatchScreen({ T, setT, id, onDone }) {
   const reopen = () => {
     const nt = reopenMatch(T, id)
     const lost = T.matches.filter((x) => x.id !== id && x.done && !x.bye && !nt.matches.find((y) => y.id === x.id).done).length
-    const apply = () => { setT(nt); showToast('Game reopened') }
-    askConfirm({ title: 'Reopen this game', message: 'The result is taken out of the table' + (lost ? ' and ' + lost + ' later game' + (lost > 1 ? 's' : '') + ' that depend on it will be played again' : '') + '. The score stays, so you can play on.', confirmLabel: 'Reopen', onConfirm: apply })
+    const apply = () => { setT(nt); showToast(tx('Game reopened')) }
+    askConfirm({ title: tx('Reopen this game'), message: tx('The result is taken out of the table{0}. The score stays, so you can play on.', lost ? ' ' + tx('and {0} later {0|game|games} that depend on it will be played again', lost) : ''), confirmLabel: tx('Reopen'), onConfirm: apply })
   }
-  const actions = [{ label: m.done ? 'Save result' : 'Finish game', short: m.done ? 'Save' : 'Finish', aria: m.done ? 'Save result' : 'Finish game', primary: true, onClick: finish }]
-  if (m.done) actions.unshift({ label: 'Reopen', short: 'Reopen', aria: 'Reopen game', onClick: reopen })
+  const actions = [{ label: m.done ? tx('Save result') : tx('Finish game'), short: m.done ? tx('Save') : tx('Finish'), aria: m.done ? tx('Save result') : tx('Finish game'), primary: true, onClick: finish }]
+  if (m.done) actions.unshift({ label: tx('Reopen'), short: tx('Reopen'), aria: tx('Reopen game'), onClick: reopen })
 
   return (
     <>
@@ -108,13 +109,13 @@ function MatchScreen({ T, setT, id, onDone }) {
         <div style={{ position: 'fixed', inset: 0, zIndex: 998, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
           <BackHandler onBack={() => setTie(false)} />
           <div style={{ width: '100%', maxWidth: 320, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-            <div style={{ ...h2 }}>It is a draw</div>
-            <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', margin: '6px 0 14px', lineHeight: 1.5 }}>A knockout game needs a winner. Play on (add a point) or choose who goes through.</div>
+            <div style={{ ...h2 }}>{tx('It is a draw')}</div>
+            <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,.55)', margin: '6px 0 14px', lineHeight: 1.5 }}>{tx('A knockout game needs a winner. Play on (add a point) or choose who goes through.')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[m.a, m.b].map((tid) => (
-                <div key={tid} onClick={() => { setTie(false); commit(tid) }} style={{ padding: 12, borderRadius: 12, background: ACCENT, color: '#101012', fontSize: 14, fontWeight: 800, textAlign: 'center', cursor: 'pointer' }}>{teamName(T, tid)} goes through</div>
+                <div key={tid} onClick={() => { setTie(false); commit(tid) }} style={{ padding: 12, borderRadius: 12, background: ACCENT, color: '#101012', fontSize: 14, fontWeight: 800, textAlign: 'center', cursor: 'pointer' }}>{tx('{0} goes through', teamName(T, tid))}</div>
               ))}
-              <div onClick={() => setTie(false)} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.6)', fontSize: 13, fontWeight: 600, textAlign: 'center', cursor: 'pointer' }}>Play on</div>
+              <div onClick={() => setTie(false)} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.6)', fontSize: 13, fontWeight: 600, textAlign: 'center', cursor: 'pointer' }}>{tx('Play on')}</div>
             </div>
           </div>
         </div>
@@ -150,10 +151,10 @@ export default function GameDay() {
   const startNew = () => { setTRaw(freshTournament()); setView('setup') }
   const newTournament = () => {
     if (!T || (T.phase === 'setup' && !T.matches.length)) { startNew(); return }
-    askConfirm({ title: 'New tournament', message: 'Throw away the current tournament, its teams and results?', confirmLabel: 'Start new', onConfirm: startNew })
+    askConfirm({ title: tx('New tournament'), message: tx('Throw away the current tournament, its teams and results?'), confirmLabel: tx('Start new'), onConfirm: startNew })
   }
   const restart = () => askConfirm({
-    title: 'Change teams or format', message: 'Going back to the setup clears the schedule and all results. The players and teams stay.', confirmLabel: 'Go back',
+    title: tx('Change teams or format'), message: tx('Going back to the setup clears the schedule and all results. The players and teams stay.'), confirmLabel: tx('Go back'),
     onConfirm: () => { setT((t) => ({ ...t, phase: 'setup', matches: [] })); setView('setup') },
   })
   const open = (id) => { setMatchId(id); setView('match') }
@@ -161,12 +162,12 @@ export default function GameDay() {
   const m = view === 'match' && T ? T.matches.find((x) => x.id === matchId) : null
   const gameNo = m ? playable(T).findIndex((x) => x.id === m.id) + 1 : 0
   const time = m ? timeFor(T, m.slot) : ''
-  const line = view === 'hub' ? 'Quick score, tournaments, game stats'
-    : view === 'quick' ? 'Quick score'
-      : view === 'setup' ? 'New tournament'
+  const line = view === 'hub' ? tx('Quick score, tournaments, game stats')
+    : view === 'quick' ? tx('Quick score')
+      : view === 'setup' ? tx('New tournament')
         : view === 'tour' && T ? T.name
-          : view === 'teams' ? 'Edit teams'
-          : m ? 'Game ' + gameNo + ' · ' + matchLabel(T, m) + (T.courts > 1 ? ' · Court ' + m.court : '') + (time ? ' · ' + time : '') + (m.done ? ' · finished' : '') : ''
+          : view === 'teams' ? tx('Edit teams')
+          : m ? tx('Game {0} · {1}{2}{3}{4}', gameNo, matchLabel(T, m), T.courts > 1 ? ' ' + tx('· Court {0}', m.court) : '', time ? ' · ' + time : '', m.done ? tx(' · finished') : '') : ''
 
   const scoreView = view === 'quick' || view === 'match'
   const wide = landscape && scoreView
@@ -180,16 +181,16 @@ export default function GameDay() {
       const done = going ? playable(T).filter((x) => x.done).length : 0
       inner = (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '4px 14px 24px' }}>
-          <HubCard glyph="⚑" title="Quick score" text="Two teams, score and clock — nothing to set up" onClick={() => setView('quick')} />
+          <HubCard glyph="⚑" title={tx('Quick score')} text={tx('Two teams, score and clock — nothing to set up')} onClick={() => setView('quick')} />
           {going ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
-              <HubCard glyph="♛" title={T.name} text={isFinished(T) ? 'Finished — see the results' : done + ' of ' + playable(T).length + ' games played — continue'} onClick={() => setView('tour')} accent />
-              <div onClick={newTournament} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: ACCENT, padding: 8, cursor: 'pointer' }}>Start a new tournament</div>
+              <HubCard glyph="♛" title={T.name} text={isFinished(T) ? tx('Finished — see the results') : tx('{0} of {1} games played — continue', done, playable(T).length)} onClick={() => setView('tour')} accent />
+              <div onClick={newTournament} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: ACCENT, padding: 8, cursor: 'pointer' }}>{tx('Start a new tournament')}</div>
             </div>
           ) : (
-            <HubCard glyph="♛" title="Tournament" text={T && T.teams.length ? 'Continue the setup' : 'Random teams, bracket or round robin, schedule, results'} onClick={() => setView('setup')} />
+            <HubCard glyph="♛" title={tx('Tournament')} text={T && T.teams.length ? tx('Continue the setup') : tx('Random teams, bracket or round robin, schedule, results')} onClick={() => setView('setup')} />
           )}
-          <HubCard glyph="▥" title="Game stats" text={state.roster.length ? plural(state.roster.length, 'player') + ' · ' + plural(state.games.length, 'game') + ' tracked' : 'Set up your roster, then track a game'} onClick={openStatsFromGameDay} />
+          <HubCard glyph="▥" title={tx('Game stats')} text={state.roster.length ? tx('{0} · {1} tracked', plural(state.roster.length, 'player'), plural(state.games.length, 'game')) : tx('Set up your roster, then track a game')} onClick={openStatsFromGameDay} />
         </div>
       )
     } else if (view === 'setup') {
@@ -204,7 +205,7 @@ export default function GameDay() {
 
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: landscape ? '10px env(safe-area-inset-right, 0px) 10px env(safe-area-inset-left, 0px)' : 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
-      <ScreenHeader title="Game Day" line={wide ? undefined : line} onClose={back} closeLabel={view === 'hub' ? 'Menu' : '‹ Back'} style={landscape ? { padding: '0 18px 6px' } : undefined} />
+      <ScreenHeader title={tx('Game Day')} line={wide ? undefined : line} onClose={back} closeLabel={view === 'hub' ? tx('Menu') : tx('‹ Back')} style={landscape ? { padding: '0 18px 6px' } : undefined} />
       {body}
     </div>
   )

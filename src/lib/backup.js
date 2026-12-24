@@ -1,5 +1,6 @@
 import { todayIso } from './dates'
 import { saveJsonItem } from './storage'
+import { tx } from './i18n'
 
 // Everything the app persists lives in these localStorage keys — see
 // state/store.jsx's LS map. A backup is just a snapshot of all of them,
@@ -70,13 +71,13 @@ export function shouldShowBackupReminder(hasData) {
 export function parseBackup(input) {
   let parsed
   if (typeof input === 'string') {
-    try { parsed = JSON.parse(input) } catch { throw new Error("That file isn't valid JSON.") }
+    try { parsed = JSON.parse(input) } catch { throw new Error(tx('That file isn\'t valid JSON.')) }
   } else {
     parsed = input
   }
   const data = parsed && parsed.data
   const keys = data && typeof data === 'object' ? Object.keys(data).filter((k) => LS_KEYS.includes(k)) : []
-  if (!keys.length) throw new Error("That doesn't look like a Basketball Pro Coach backup file.")
+  if (!keys.length) throw new Error(tx('That doesn\'t look like a Basketball Pro Coach backup file.'))
   const teams = Array.isArray(data['tb.teams.v1']) ? data['tb.teams.v1'] : []
   return { exportedAt: parsed.exportedAt || null, data, keys, teamCount: teams.length }
 }
@@ -84,5 +85,5 @@ export function parseBackup(input) {
 // throws when the device's storage is full, so the caller can say so instead
 // of reloading into a half-restored app
 export function applyBackup(parsed) {
-  parsed.keys.forEach((k) => { if (!saveJsonItem(k, parsed.data[k])) throw new Error('This device\'s storage is full — the backup could not be restored completely.') })
+  parsed.keys.forEach((k) => { if (!saveJsonItem(k, parsed.data[k])) throw new Error(tx('This device\'s storage is full — the backup could not be restored completely.')) })
 }

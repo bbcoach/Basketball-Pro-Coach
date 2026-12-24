@@ -8,18 +8,19 @@ import { fetchSchedule, gamesForTeam, SOURCES } from '../lib/scheduleImport'
 import { fmtDate, todayIso } from '../lib/dates'
 import { raised, keycap, field, centred } from '../theme'
 import { useBackHandler } from '../lib/backNav'
+import { tx, lang } from '../lib/i18n'
 
 const KIND_META = {
-  training: { icon: '☑', color: '#5bbf72', label: 'Training' },
-  game: { icon: '▥', color: '#e8b13c', label: 'Game' },
-  event: { icon: '▦', color: '#7fb2e0', label: 'Event' },
+  training: { icon: '☑', color: '#5bbf72', label: tx('Training') },
+  game: { icon: '▥', color: '#e8b13c', label: tx('Game') },
+  event: { icon: '▦', color: '#7fb2e0', label: tx('Event') },
 }
 
 const KINDS = ['training', 'game', 'event']
 const KIND_HINT = {
-  training: 'A practice session, with attendance',
-  game: 'Opponent, home or away, then track stats',
-  event: 'Tournament, team meeting, anything else',
+  training: tx('A practice session, with attendance'),
+  game: tx('Opponent, home or away, then track stats'),
+  event: tx('Tournament, team meeting, anything else'),
 }
 
 // A coach with several teams needs to tell entries apart at a glance — a
@@ -91,7 +92,7 @@ export default function Schedule() {
     try {
       setLeagueSchedule(await fetchSchedule(leagueSource, id))
     } catch (err) {
-      setLeagueError(err.message || 'Could not load that schedule.')
+      setLeagueError(err.message || tx('Could not load that schedule.'))
     } finally {
       setLeagueBusy(false)
     }
@@ -113,14 +114,14 @@ export default function Schedule() {
   teams.forEach((team) => {
     const teamTag = multiTeam ? { teamId: team.id, teamName: team.name, teamColor: teamColor(teams, team.id) } : null
     ;(team.sessions || []).forEach((s) => {
-      push(s.date < today, { id: 'training-' + s.id, kind: 'training', date: s.date, time: s.time || '', title: s.label || s.date, location: '', description: 'Training', ...teamTag, onOpen: () => goToSession(s.id, team.id) })
+      push(s.date < today, { id: 'training-' + s.id, kind: 'training', date: s.date, time: s.time || '', title: s.label || s.date, location: '', description: tx('Training'), ...teamTag, onOpen: () => goToSession(s.id, team.id) })
     })
     ;(team.games || []).forEach((g) => {
       if (g.type !== 'game') return
-      const homeAway = g.home === 'home' ? 'Home' : g.home === 'away' ? 'Away' : ''
+      const homeAway = g.home === 'home' ? tx('Home') : g.home === 'away' ? tx('Away') : ''
       const sub = [homeAway, g.location].filter(Boolean).join(' · ')
-      const description = [homeAway ? homeAway + ' game' : 'Game', g.opponent ? 'vs ' + g.opponent : ''].filter(Boolean).join(' — ')
-      push(g.date < today, { id: 'game-' + g.id, kind: 'game', date: g.date, time: g.time || '', title: g.opponent ? 'vs ' + g.opponent : 'Game', sub, location: g.location || '', description, ...teamTag, onOpen: () => goToGame(g.id, team.id) })
+      const description = [homeAway ? tx('{0} game', homeAway) : tx('Game'), g.opponent ? 'vs ' + g.opponent : ''].filter(Boolean).join(' — ')
+      push(g.date < today, { id: 'game-' + g.id, kind: 'game', date: g.date, time: g.time || '', title: g.opponent ? 'vs ' + g.opponent : tx('Game'), sub, location: g.location || '', description, ...teamTag, onOpen: () => goToGame(g.id, team.id) })
     })
     ;(team.events || []).forEach((e) => {
       push(e.date < today, { id: 'event-' + e.id, kind: 'event', date: e.date, time: e.time || '', title: e.title, sub: e.location || '', location: e.location || '', description: '', ...teamTag, raw: e })
@@ -146,21 +147,21 @@ export default function Schedule() {
     try {
       const text = await file.text()
       const found = parseIcs(text)
-      if (!found.length) setIcsStatus('No events found in that file.')
+      if (!found.length) setIcsStatus(tx('No events found in that file.'))
       else setIcsPreview(found)
     } catch {
-      setIcsStatus('Could not read that file.')
+      setIcsStatus(tx('Could not read that file.'))
     }
   }
   const confirmIcsImport = () => {
     importIcsEvents(icsPreview)
-    setIcsStatus(icsPreview.length + (icsPreview.length === 1 ? ' event imported.' : ' events imported.'))
+    setIcsStatus(tx('{0} {0|event|events} imported.', icsPreview.length))
     setIcsPreview(null)
   }
 
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
-      <ScreenHeader title="My schedule" line={upcoming.length ? (filtered ? upcomingShown.length + ' of ' + upcoming.length + ' upcoming' : upcoming.length + ' upcoming') : undefined} onClose={closeSchedule} />
+      <ScreenHeader title={tx('My schedule')} line={upcoming.length ? (filtered ? tx('{0} of {1} upcoming', upcomingShown.length, upcoming.length) : upcoming.length + ' upcoming') : undefined} onClose={closeSchedule} />
       <div ref={scrollRef} style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '0 18px' }}>
         <div
           onClick={() => (panel || evEditId ? closePanel() : setPanel('menu'))}
@@ -168,7 +169,7 @@ export default function Schedule() {
             ? { padding: 12, borderRadius: 12, background: 'rgba(255,255,255,.08)', color: 'rgba(255,255,255,.75)', fontSize: 13.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginBottom: 10 }
             : { padding: 12, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'center', marginBottom: 10 }}
         >
-          {panel || evEditId ? 'Close' : '＋ Add to schedule'}
+          {panel || evEditId ? tx('Close') : tx('＋ Add to schedule')}
         </div>
         <input ref={icsFileRef} type="file" accept=".ics,text/calendar" onChange={onIcsFile} style={{ display: 'none' }} />
         {icsStatus && <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.5)', textAlign: 'center', paddingBottom: 10 }}>{icsStatus}</div>}
@@ -185,10 +186,10 @@ export default function Schedule() {
                 <div style={{ flex: 'none', color: 'rgba(255,255,255,.35)', fontSize: 14 }}>›</div>
               </div>
             ))}
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', padding: '8px 4px 2px' }}>Or import</div>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)', padding: '8px 4px 2px' }}>{tx('Or import')}</div>
             <div style={{ display: 'flex', gap: 6 }}>
-              <div onClick={() => { setPanel(null); setLeagueOpen(true) }} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 12, fontSize: 12, fontWeight: 600, cursor: 'pointer', background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.75)' }}>League schedule</div>
-              <div onClick={pickIcsFile} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 12, fontSize: 12, fontWeight: 600, cursor: 'pointer', background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.75)' }}>Calendar file (.ics)</div>
+              <div onClick={() => { setPanel(null); setLeagueOpen(true) }} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 12, fontSize: 12, fontWeight: 600, cursor: 'pointer', background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.75)' }}>{tx('League schedule')}</div>
+              <div onClick={pickIcsFile} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 12, fontSize: 12, fontWeight: 600, cursor: 'pointer', background: 'rgba(255,255,255,.06)', color: 'rgba(255,255,255,.75)' }}>{tx('Calendar file (.ics)')}</div>
             </div>
           </div>
         )}
@@ -197,13 +198,13 @@ export default function Schedule() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, marginBottom: 14, borderRadius: 16, ...raised(.04, .09) }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div style={{ ...centred, width: 26, height: 26, flex: 'none', borderRadius: 8, background: 'rgba(255,255,255,.06)', color: KIND_META[evKind].color, fontSize: 12, fontWeight: 700 }}>{KIND_META[evKind].icon}{'\uFE0E'}</div>
-              <div style={{ flex: 1, fontSize: 13.5, fontWeight: 700, color: '#fff' }}>{evEditId ? 'Edit event' : 'New ' + KIND_META[evKind].label.toLowerCase()}</div>
-              {!evEditId && <div onClick={() => setPanel('menu')} style={{ flex: 'none', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.5)', cursor: 'pointer', padding: '4px 2px' }}>Change</div>}
+              <div style={{ flex: 1, fontSize: 13.5, fontWeight: 700, color: '#fff' }}>{evEditId ? tx('Edit event') : tx('New {0}', lang === 'de' ? KIND_META[evKind].label : KIND_META[evKind].label.toLowerCase())}</div>
+              {!evEditId && <div onClick={() => setPanel('menu')} style={{ flex: 'none', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.5)', cursor: 'pointer', padding: '4px 2px' }}>{tx('Change')}</div>}
             </div>
             {evKind !== 'training' && (
               <input
                 type="text" value={evTitleIn} onChange={(e) => set({ evTitleIn: e.target.value })}
-                placeholder={evKind === 'game' ? 'Opponent (optional)' : 'What is it? e.g. Season tournament'}
+                placeholder={evKind === 'game' ? tx('Opponent (optional)') : tx('What is it? e.g. Season tournament')}
                 style={{ ...field() }}
               />
             )}
@@ -214,19 +215,15 @@ export default function Schedule() {
                     <div
                       onClick={() => set({ evHome: evHome === 'home' ? '' : 'home' })}
                       style={{ ...centred, flex: 'none', padding: '10px 12px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', background: evHome === 'home' ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.06)', color: evHome === 'home' ? '#fff' : 'rgba(255,255,255,.6)', border: '1px solid ' + (evHome === 'home' ? ACCENT : 'transparent') }}
-                    >
-                      Home
-                    </div>
+                    >{tx('Home')}</div>
                     <div
                       onClick={() => set({ evHome: evHome === 'away' ? '' : 'away' })}
                       style={{ ...centred, flex: 'none', padding: '10px 12px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', background: evHome === 'away' ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.06)', color: evHome === 'away' ? '#fff' : 'rgba(255,255,255,.6)', border: '1px solid ' + (evHome === 'away' ? ACCENT : 'transparent') }}
-                    >
-                      Away
-                    </div>
+                    >{tx('Away')}</div>
                   </>
                 )}
                 <input
-                  type="text" value={evLocationIn} onChange={(e) => set({ evLocationIn: e.target.value })} placeholder="Location (optional)"
+                  type="text" value={evLocationIn} onChange={(e) => set({ evLocationIn: e.target.value })} placeholder={tx('Location (optional)')}
                   style={{ flex: 1, minWidth: 0, ...field() }}
                 />
               </div>
@@ -244,7 +241,7 @@ export default function Schedule() {
                 onClick={save}
                 style={{ ...centred, padding: '10px 14px', borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: canSave ? 'pointer' : 'default', flex: 'none', opacity: canSave ? 1 : 0.4 }}
               >
-                {evEditId ? 'Save' : 'Add'}
+                {evEditId ? tx('Save') : tx('Add')}
               </div>
             </div>
           </div>
@@ -258,7 +255,7 @@ export default function Schedule() {
             style={{ margin: '0 0 10px' }}
             active={kindFilter}
             onChange={setKindFilter}
-            tabs={[['all', 'All'], ['training', 'Trainings'], ['game', 'Games'], ['event', 'Events']]}
+            tabs={[['all', tx('All')], ['training', tx('Trainings')], ['game', tx('Games')], ['event', tx('Events')]]}
           />
         )}
 
@@ -271,30 +268,28 @@ export default function Schedule() {
               {/* Two different situations that must not share a message: an
                   empty schedule, and a schedule with nothing of this one kind. */}
               {upcoming.length
-                ? 'Nothing coming up in this category — ' + upcoming.length + ' other ' + (upcoming.length === 1 ? 'entry' : 'entries') + ' under “All”.'
-                : 'Nothing coming up yet. Tap “Add to schedule” to plan a training, a game or a team event.'}
+                ? tx('Nothing coming up in this category — {0} other {0|entry|entries} under “All”.', upcoming.length)
+                : tx('Nothing coming up yet. Tap “Add to schedule” to plan a training, a game or a team event.')}
             </div>
           )}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 18 }}>
           <div onClick={() => setShowPast((v) => !v)} style={{ padding: '6px 2px', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', cursor: 'pointer' }}>
-            {showPast ? 'Hide past events' : 'Show past events'}
+            {showPast ? tx('Hide past events') : tx('Show past events')}
           </div>
           {upcoming.length > 0 && (
-            <div onClick={exportIcs} style={{ padding: '6px 2px', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', cursor: 'pointer' }}>
-              Export to calendar (.ics)
-            </div>
+            <div onClick={exportIcs} style={{ padding: '6px 2px', fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', cursor: 'pointer' }}>{tx('Export to calendar (.ics)')}</div>
           )}
         </div>
 
         {showPast && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4, paddingBottom: 16, opacity: 0.7 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>Past</div>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>{tx('Past')}</div>
             {pastShown.map((it) => (
               <ScheduleRow key={it.id} it={it} editEvent={editEvent} removeEvent={removeEvent} />
             ))}
-            {!pastShown.length && <div style={{ padding: '2px 2px 4px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>{past.length ? 'Nothing past in this category.' : 'No past trainings, games or events yet.'}</div>}
+            {!pastShown.length && <div style={{ padding: '2px 2px 4px', fontSize: 12, color: 'rgba(255,255,255,.4)', lineHeight: 1.5 }}>{past.length ? tx('Nothing past in this category.') : tx('No past trainings, games or events yet.')}</div>}
           </div>
         )}
       </div>
@@ -302,13 +297,11 @@ export default function Schedule() {
       {icsPreview && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
           <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>Import .ics</div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
-              Found {icsPreview.length} {icsPreview.length === 1 ? 'event' : 'events'} in this file. They'll be added to My Schedule as events.
-            </div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px' }}>{tx('Import .ics')}</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>{tx('Found {0} {0|event|events} in this file. They\'ll be added to My Schedule as events.', icsPreview.length)}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div onClick={confirmIcsImport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Import {icsPreview.length}</div>
-              <div onClick={() => setIcsPreview(null)} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>Cancel</div>
+              <div onClick={confirmIcsImport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('Import {0}', icsPreview.length)}</div>
+              <div onClick={() => setIcsPreview(null)} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center' }}>{tx('Cancel')}</div>
             </div>
           </div>
         </div>
@@ -317,13 +310,11 @@ export default function Schedule() {
       {leagueOpen && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 99, background: 'rgba(6,6,8,.76)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 26 }}>
           <div style={{ width: '100%', maxWidth: 340, background: '#141417', border: '1px solid rgba(255,255,255,.11)', borderRadius: 18, padding: 18 }}>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px', marginBottom: 6 }}>Import league schedule</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontStyle: 'italic', fontWeight: 800, fontSize: 19, color: '#fff', textTransform: 'uppercase', letterSpacing: '.4px', marginBottom: 6 }}>{tx('Import league schedule')}</div>
 
             {!leagueSchedule && (
               <>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 14px', lineHeight: 1.5 }}>
-                  Pulls games straight from the federation's own public schedule — nothing is uploaded, this just reads a page they already publish.
-                </div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 14px', lineHeight: 1.5 }}>{tx('Pulls games straight from the federation\'s own public schedule — nothing is uploaded, this just reads a page they already publish.')}</div>
                 <select
                   value={leagueSource} onChange={(e) => setLeagueSource(e.target.value)}
                   style={{ width: '100%', marginBottom: 8, ...field() }}
@@ -332,7 +323,7 @@ export default function Schedule() {
                 </select>
                 <input
                   type="text" value={leagueIdIn} onChange={(e) => setLeagueIdIn(e.target.value)}
-                  placeholder="League id or team link" style={{ width: '100%', ...field() }}
+                  placeholder={tx('League id or team link')} style={{ width: '100%', ...field() }}
                 />
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)', margin: '6px 0 0', lineHeight: 1.5 }}>
                   {SOURCES.find((s) => s.id === leagueSource)?.idHint}
@@ -342,23 +333,22 @@ export default function Schedule() {
                   onClick={leagueBusy ? undefined : lookupLeague}
                   style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center', marginTop: 14, opacity: leagueBusy || !leagueIdIn.trim() ? 0.5 : 1, pointerEvents: leagueBusy || !leagueIdIn.trim() ? 'none' : 'auto' }}
                 >
-                  {leagueBusy ? 'Looking up…' : 'Look up'}
+                  {leagueBusy ? tx('Looking up…') : tx('Look up')}
                 </div>
-                <div onClick={closeLeagueImport} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginTop: 8 }}>Cancel</div>
+                <div onClick={closeLeagueImport} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginTop: 8 }}>{tx('Cancel')}</div>
               </>
             )}
 
             {leagueSchedule && !leagueTeam && (
               <>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 14px', lineHeight: 1.5 }}>
-                  {leagueSchedule.leagueName || 'Found this league.'} Which of these is your team?
-                </div>
+                  {tx('{0} Which of these is your team?', leagueSchedule.leagueName || tx('Found this league.'))}</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 260, overflowY: 'auto' }}>
                   {leagueSchedule.teams.map((t) => (
                     <div key={t} onClick={() => setLeagueTeam(t)} style={{ padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.06)', color: '#fff', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>{t}</div>
                   ))}
                 </div>
-                <div onClick={closeLeagueImport} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginTop: 8 }}>Cancel</div>
+                <div onClick={closeLeagueImport} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginTop: 8 }}>{tx('Cancel')}</div>
               </>
             )}
 
@@ -366,13 +356,13 @@ export default function Schedule() {
               <>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,.5)', margin: '6px 0 16px', lineHeight: 1.5 }}>
                   {leaguePreview.length
-                    ? `Found ${leaguePreview.length} ${leaguePreview.length === 1 ? 'game' : 'games'} for ${leagueTeam}. These are added to My Schedule — importing again later only adds new ones.`
-                    : `No games found for ${leagueTeam} in this league.`}
+                    ? tx('Found {0} {0|game|games} for {1}. These are added to My Schedule — importing again later only adds new ones.', leaguePreview.length, leagueTeam)
+                    : tx('No games found for {0} in this league.', leagueTeam)}
                 </div>
                 {leaguePreview.length > 0 && (
-                  <div onClick={confirmLeagueImport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>Import {leaguePreview.length}</div>
+                  <div onClick={confirmLeagueImport} style={{ padding: 11, borderRadius: 12, ...keycap(), color: '#101012', fontSize: 13, fontWeight: 700, cursor: 'pointer', textAlign: 'center' }}>{tx('Import {0}', leaguePreview.length)}</div>
                 )}
-                <div onClick={closeLeagueImport} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginTop: 8 }}>{leaguePreview.length ? 'Cancel' : 'Close'}</div>
+                <div onClick={closeLeagueImport} style={{ padding: 10, borderRadius: 12, color: 'rgba(255,255,255,.55)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'center', marginTop: 8 }}>{leaguePreview.length ? tx('Cancel') : tx('Close')}</div>
               </>
             )}
           </div>
@@ -398,7 +388,7 @@ function ScheduleRow({ it, editEvent, removeEvent }) {
       {it.kind === 'event' && (
         <>
           <div onClick={() => editEvent(it.raw, it.teamId)} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✎</div>
-          <div onClick={() => askConfirm({ title: 'Delete event', message: `Delete "${it.title}"? This can't be undone.`, onConfirm: () => removeEvent(it.raw, it.teamId) })} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✕</div>
+          <div onClick={() => askConfirm({ title: tx('Delete event'), message: tx('Delete "{0}"? This can\'t be undone.', it.title), onConfirm: () => removeEvent(it.raw, it.teamId) })} style={{ padding: '6px 9px', borderRadius: 8, background: 'rgba(255,255,255,.07)', color: 'rgba(255,255,255,.55)', fontSize: 12, cursor: 'pointer', flex: 'none' }}>✕</div>
         </>
       )}
     </div>

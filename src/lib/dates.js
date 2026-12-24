@@ -1,3 +1,4 @@
+import { tx, locale } from './i18n'
 // One date format for the whole app.
 //
 // There used to be two byte-identical copies of this function — fmtGameDate
@@ -11,7 +12,7 @@
 export function fmtDate(iso) {
   if (!iso) return ''
   try {
-    return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, {
+    return new Date(iso + 'T12:00:00').toLocaleDateString(locale, {
       weekday: 'short', day: 'numeric', month: 'short',
     })
   } catch {
@@ -23,7 +24,7 @@ export function fmtDate(iso) {
 // and five did not, which is why the app greeted a new user with "1 games
 // tracked" and "3 drills · 1 session plans".
 export function plural(n, one, many) {
-  return n + ' ' + (n === 1 ? one : many || one + 's')
+  return n + ' ' + tx(n === 1 ? one : many || one + 's')
 }
 
 // Today as 'YYYY-MM-DD' in the user's own timezone. toISOString() gives the

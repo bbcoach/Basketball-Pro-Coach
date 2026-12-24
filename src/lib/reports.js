@@ -6,8 +6,9 @@ import { playStepSvgs } from './playSvg'
 import { HALF, FULL } from './board-geometry'
 import { todayIso } from './dates'
 import { groupLetter, isFinished, matchLabel, placeLabel, playable, playerRecords, ranking, standings, teamName, teamPlayers, timeFor, winnerOf } from './tournament'
+import { tx, txc, ordinal, locale } from './i18n'
 
-const longDate = (d) => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const longDate = (d) => d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 function gameSlug(game) {
   if (!game) return 'boxscore'
@@ -104,7 +105,7 @@ function reportHeader({ title, subtitle, metaLines }) {
 function recordText(games) {
   const r = seasonRecord(games)
   if (!r.tracked) return ''
-  return ' · ' + r.w + 'W–' + r.l + 'L' + (r.t ? '–' + r.t + 'T' : '')
+  return ' · ' + r.w + tx('W') + '–' + r.l + tx('L') + (r.t ? '–' + r.t + tx('T') : '')
 }
 
 function reportFooter() {
@@ -176,17 +177,17 @@ function boxRows(players, log) {
   // The team total row keeps a genuinely blank number cell — it isn't a
   // player without a number, it's not a player at all, so '–' would be the
   // wrong claim to make there.
-  return { rows, totRow: { num: '', name: 'Team', cells: [tot.pts, tot.fgm + '/' + tot.fga, tot.fg3m + '/' + (tot.fg3m + tot.fg3a), tot.ftm + '/' + (tot.ftm + tot.fta), tot.reb, tot.ast, tot.stl, tot.blk, tot.tov, tot.pf] }, pts: tot.pts }
+  return { rows, totRow: { num: '', name: tx('Team'), cells: [tot.pts, tot.fgm + '/' + tot.fga, tot.fg3m + '/' + (tot.fg3m + tot.fg3a), tot.ftm + '/' + (tot.ftm + tot.fta), tot.reb, tot.ast, tot.stl, tot.blk, tot.tov, tot.pf] }, pts: tot.pts }
 }
 
 export function exportBoxCsv(players, log, game) {
-  const head = ['Number', 'Player', 'PTS', 'FGM', 'FGA', '3PM', '3PA', 'FTM', 'FTA', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF']
+  const head = [tx('Number'), tx('Player'), 'PTS', 'FGM', 'FGA', '3PM', '3PA', 'FTM', 'FTA', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF']
   const rowsFor = (list) => list.map((p) => {
     const t = tallyFor(log, p.id)
     return [p.num, p.name, t.pts, t.fgm, t.fga, t.fg3m, t.fg3m + t.fg3a, t.ftm, t.ftm + t.fta, t.reb, t.ast, t.stl, t.blk, t.tov, t.pf]
   })
   const rows = game && game.twoTeam
-    ? [[game.teamAName || 'Team A']].concat(rowsFor(players.filter((p) => p.side === 'A')), [[game.teamBName || 'Team B']], rowsFor(players.filter((p) => p.side === 'B')))
+    ? [[game.teamAName || tx('Team A')]].concat(rowsFor(players.filter((p) => p.side === 'A')), [[game.teamBName || tx('Team B')]], rowsFor(players.filter((p) => p.side === 'B')))
     : rowsFor(players)
   const csv = [head].concat(rows).map((r) => r.join(',')).join('\n')
   download(new Blob([csv], { type: 'text/csv' }), gameSlug(game) + '.csv')
@@ -201,16 +202,16 @@ function boxTableHtml(head, tr, players, log, title) {
 }
 
 export function exportBoxPdf(players, log, teamName, game) {
-  const head = ['#', 'Player', 'PTS', 'FG', '3P', 'FT', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF']
+  const head = ['#', tx('Player'), 'PTS', 'FG', '3P', 'FT', 'REB', 'AST', 'STL', 'BLK', 'TO', 'PF']
   const tr = (cells, tag, cls) => "<tr class='" + (cls || '') + "'>" + cells.map((c) => '<' + tag + '>' + esc(c) + '</' + tag + '>').join('') + '</tr>'
   const date = longDate(game ? new Date(game.date + 'T12:00:00') : new Date())
-  const opponent = game ? (game.type === 'practice' ? 'Free play' : (game.opponent ? 'vs ' + game.opponent : 'Game')) : ''
+  const opponent = game ? (game.type === 'practice' ? tx('Free play') : (game.opponent ? 'vs ' + game.opponent : tx('Game'))) : ''
 
   let tablesHtml
   let metaLines
   if (game && game.twoTeam) {
-    const teamAName = game.teamAName || 'Team A'
-    const teamBName = game.teamBName || 'Team B'
+    const teamAName = game.teamAName || tx('Team A')
+    const teamBName = game.teamBName || tx('Team B')
     const ptsA = boxRows(players.filter((p) => p.side === 'A'), log).pts
     const ptsB = boxRows(players.filter((p) => p.side === 'B'), log).pts
     tablesHtml = boxTableHtml(head, tr, players.filter((p) => p.side === 'A'), log, teamAName) +
@@ -219,17 +220,17 @@ export function exportBoxPdf(players, log, teamName, game) {
   } else {
     tablesHtml = boxTableHtml(head, tr, players, log)
     const res = gameScore(game)
-    metaLines = [date, opponent + (res ? ` · ${res.us} – ${res.them}` : ''), log.length + ' logged actions']
+    metaLines = [date, opponent + (res ? ` · ${res.us} – ${res.them}` : ''), tx('{0} logged actions', log.length)]
   }
 
-  const html = `<!doctype html><html><head>${reportHead('Box score')}<style>
+  const html = `<!doctype html><html><head>${reportHead(tx('Box score'))}<style>
       ${reportStyles('A4 landscape')}
       table{font-size:12px}
       th,td{text-align:center}
       th:nth-child(2),td:nth-child(2){text-align:left}
       tr.total td{font-weight:700;border-top:2px solid #111;border-bottom:none;background:rgba(232,177,60,.1)}
     </style></head><body>
-    ${reportHeader({ title: teamName || 'Basketball Pro Coach', subtitle: 'Box score', metaLines })}
+    ${reportHeader({ title: teamName || 'Basketball Pro Coach', subtitle: tx('Box score'), metaLines })}
     ${tablesHtml}
     ${reportFooter()}
     </body></html>`
@@ -278,24 +279,24 @@ export function seasonColsWithData(roster, allGames) {
 export function exportSeasonPdf(roster, allGames, teamName, colIds) {
   const { games, rows } = seasonRows(roster, allGames)
   const cols = SEASON_COLS.filter((c) => !colIds || colIds.indexOf(c.id) >= 0)
-  const head = ['#', 'Player'].concat(cols.map((c) => c.label))
+  const head = ['#', tx('Player')].concat(cols.map((c) => c.label))
   const tr = (cells, tag, cls) => "<tr class='" + (cls || '') + "'>" + cells.map((c) => '<' + tag + '>' + esc(c) + '</' + tag + '>').join('') + '</tr>'
 
   const body = rows.map(({ p, t, gp }, i) => tr([i + 1, p.name].concat(cols.map((c) => c.cell(t, gp))), 'td')).join('')
   const note = cols.some((c) => ['ppg', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf'].indexOf(c.id) >= 0)
-    ? 'PTS totals the season, the rest average per game played'
-    : 'Season totals'
+    ? tx('PTS totals the season, the rest average per game played')
+    : tx('Season totals')
 
   const generatedDate = longDate(new Date())
 
-  const html = `<!doctype html><html><head>${reportHead('Season stats')}<style>
+  const html = `<!doctype html><html><head>${reportHead(tx('Season stats'))}<style>
       ${reportStyles('A4 landscape')}
       table{font-size:12px}
       th,td{text-align:center}
       th:nth-child(2),td:nth-child(2){text-align:left}
     </style></head><body>
-    ${reportHeader({ title: teamName || 'Basketball Pro Coach', subtitle: 'Season stats', metaLines: [generatedDate, games.length + ' game' + (games.length === 1 ? '' : 's') + ' tracked' + recordText(games), note] })}
-    <table><thead>${tr(head, 'th')}</thead><tbody>${body || '<tr><td colspan="' + head.length + '" style="color:#aaa;padding:10px 8px">No games tracked yet.</td></tr>'}</tbody></table>
+    ${reportHeader({ title: teamName || 'Basketball Pro Coach', subtitle: tx('Season stats'), metaLines: [generatedDate, tx('{0} {0|game|games} tracked', games.length) + recordText(games), note] })}
+    <table><thead>${tr(head, 'th')}</thead><tbody>${body || '<tr><td colspan="' + head.length + '" style="color:#aaa;padding:10px 8px">' + tx('No games tracked yet.') + '</td></tr>'}</tbody></table>
     ${reportFooter()}
     </body></html>`
 
@@ -348,9 +349,9 @@ export function exportAttendancePdf(roster, coaches, sessions, teamName) {
 
   const now = new Date()
   const generatedDate = longDate(now)
-  const generatedTime = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  const generatedTime = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 
-  const html = `<!doctype html><html><head>${reportHead('Training attendance')}<style>
+  const html = `<!doctype html><html><head>${reportHead(tx('Training attendance'))}<style>
       ${reportStyles('A4 portrait')}
       td.rank{width:22px;color:#bbb;font-weight:700;font-size:11px}
       td.num{width:30px;color:#888;font-weight:700}
@@ -362,12 +363,12 @@ export function exportAttendancePdf(roster, coaches, sessions, teamName) {
       .bar-fill{height:100%;border-radius:99px}
       .pct{flex:none;width:38px;text-align:right;font-weight:700;font-size:12.5px}
     </style></head><body>
-    ${reportHeader({ title: teamName || 'Basketball Pro Coach', subtitle: 'Training attendance', metaLines: [generatedDate, generatedTime + ' · ' + total + ' session' + (total === 1 ? '' : 's') + ' counted'] })}
-    <h3>Players — by attendance</h3>
-    <table><thead><tr><th></th><th>#</th><th>Player</th><th>Sessions</th><th>Attendance</th></tr></thead>
-      <tbody>${playerHtml || '<tr><td colspan="5" style="color:#aaa;padding:10px 8px">No players on the roster yet.</td></tr>'}</tbody>
+    ${reportHeader({ title: teamName || 'Basketball Pro Coach', subtitle: tx('Training attendance'), metaLines: [generatedDate, tx('{0} · {1} {1|session|sessions} counted', generatedTime, total)] })}
+    <h3>${tx('Players — by attendance')}</h3>
+    <table><thead><tr><th></th><th>#</th><th>${tx('Player')}</th><th>${tx('Sessions')}</th><th>${tx('Attendance')}</th></tr></thead>
+      <tbody>${playerHtml || '<tr><td colspan="5" style="color:#aaa;padding:10px 8px">' + tx('No players on the roster yet.') + '</td></tr>'}</tbody>
     </table>
-    ${coaches.length ? `<h3>Coaches</h3><table><tbody>${coachHtml}</tbody></table>` : ''}
+    ${coaches.length ? `<h3>${tx('Coaches')}</h3><table><tbody>${coachHtml}</tbody></table>` : ''}
     ${reportFooter()}
     </body></html>`
 
@@ -377,7 +378,7 @@ export function exportAttendancePdf(roster, coaches, sessions, teamName) {
 // Medium length on purpose: a table of twenty sessions with a spelled-out
 // weekday and month per row wraps and shoves the other columns around.
 function fmtDateRow(iso) {
-  return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(iso + 'T12:00:00').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // One person's attendance, session by session — the sheet a coach wants in
@@ -408,12 +409,12 @@ export function exportPersonAttendancePdf(person, kind, sessions, teamName, plan
     chip(isCoach ? 'attended' : 'present', counts.in),
     counts.inj ? chip('injured', counts.inj) : '',
     chip('absent', counts.out),
-    counts.none ? chip('not recorded', counts.none) : '',
+    counts.none ? chip(tx('not recorded'), counts.none) : '',
   ].filter(Boolean).join('')
 
   const generatedDate = longDate(new Date())
 
-  const html = `<!doctype html><html><head>${reportHead('Attendance — ' + personLabel(person, kind))}<style>
+  const html = `<!doctype html><html><head>${reportHead(tx('Attendance — {0}', personLabel(person, kind)))}<style>
       ${reportStyles('A4 portrait')}
       td.d{font-weight:600;white-space:nowrap}
       td.t{width:58px;color:#777;white-space:nowrap}
@@ -427,13 +428,13 @@ export function exportPersonAttendancePdf(person, kind, sessions, teamName, plan
     </style></head><body>
     ${reportHeader({
       title: teamName || 'Basketball Pro Coach',
-      subtitle: isCoach ? 'Coach attendance' : 'Player attendance',
-      metaLines: [generatedDate, counts.total + ' session' + (counts.total === 1 ? '' : 's') + ' counted'],
+      subtitle: isCoach ? tx('Coach attendance') : tx('Player attendance'),
+      metaLines: [generatedDate, tx('{0} {0|session|sessions} counted', counts.total)],
     })}
     <div class="head">${esc(personLabel(person, kind))} — <span class="rate">${counts.total ? counts.pct + '%' : '–'}</span></div>
     <div class="tally">${summary}</div>
-    <table><thead><tr><th>Session</th><th>Time</th><th>Trained</th><th>Attendance</th></tr></thead>
-      <tbody>${rowHtml || '<tr><td colspan="4" style="color:#aaa;padding:10px 8px">No past sessions yet.</td></tr>'}</tbody>
+    <table><thead><tr><th>${tx('Session')}</th><th>${tx('Time')}</th><th>${tx('Trained')}</th><th>${tx('Attendance')}</th></tr></thead>
+      <tbody>${rowHtml || '<tr><td colspan="4" style="color:#aaa;padding:10px 8px">' + tx('No past sessions yet.') + '</td></tr>'}</tbody>
     </table>
     ${reportFooter()}
     </body></html>`
@@ -460,7 +461,7 @@ export function exportPlayStepsPdf(play) {
   const vb = play.view === 'full' ? FULL : HALF
   const [, , vbW, vbH] = vb.split(' ').map(Number)
   const padTop = ((vbH / vbW) * 100).toFixed(3) + '%'
-  const tileHtml = (svg, i) => `<div class="tile"><div class="tile-head">Step ${i + 1}</div><div class="tile-court-wrap" style="padding-top:${padTop}"><div class="tile-court">${svg}</div></div></div>`
+  const tileHtml = (svg, i) => `<div class="tile"><div class="tile-head">${tx('Step {0}', i + 1)}</div><div class="tile-court-wrap" style="padding-top:${padTop}"><div class="tile-court">${svg}</div></div></div>`
 
   // A DIN A4 sheet only has room for so much — rather than let the browser's
   // print engine reflow tiles across pages on its own (which is what used
@@ -491,7 +492,7 @@ export function exportPlayStepsPdf(play) {
 
   const generatedDate = longDate(new Date())
 
-  const html = `<!doctype html><html><head>${reportHead(play.name || 'Play')}<style>
+  const html = `<!doctype html><html><head>${reportHead(play.name || tx('Play'))}<style>
       ${reportStyles('A4 portrait')}
       .page-break{page-break-after:always}
       .tiles{display:grid;grid-template-columns:repeat(${COLS},1fr);gap:14px}
@@ -500,7 +501,7 @@ export function exportPlayStepsPdf(play) {
       .tile-court-wrap{position:relative;width:100%}
       .tile-court{position:absolute;inset:0;background:#8a5e34}
     </style></head><body>
-    ${reportHeader({ title: play.name || 'Untitled play', subtitle: 'Play — step by step', metaLines: [generatedDate, svgs.length + ' step' + (svgs.length === 1 ? '' : 's')] })}
+    ${reportHeader({ title: play.name || tx('Untitled play'), subtitle: tx('Play — step by step'), metaLines: [generatedDate, tx('{0} {0|step|steps}', svgs.length)] })}
     ${pagesHtml}
     ${reportFooter()}
     </body></html>`
@@ -516,22 +517,22 @@ export function exportTournamentPdf(t) {
   const withPlayers = (id) => name(id) + ' (' + teamPlayers(t, id).join(', ') + ')'
   const matches = playable(t).slice().sort((a, b) => a.slot - b.slot || a.court - b.court)
   const showTime = !!t.start
-  const head = (showTime ? ['Time'] : []).concat(t.courts > 1 ? ['Court'] : [], ['Round', 'Game', 'Result'])
+  const head = (showTime ? [tx('Time')] : []).concat(t.courts > 1 ? [tx('Court')] : [], [tx('Round'), tx('Game'), tx('Result')])
   const sched = matches.map((m) => tr((showTime ? [timeFor(t, m.slot)] : []).concat(t.courts > 1 ? [m.court] : [], [
-    matchLabel(t, m) + (m.stage === 'group' ? ' · Group ' + groupLetter(m.group) : ''), (m.a ? name(m.a) : placeLabel(t, m, 'a')) + ' – ' + (m.b ? name(m.b) : placeLabel(t, m, 'b')), m.done ? m.sa + ' : ' + m.sb : '',
+    matchLabel(t, m) + (m.stage === 'group' ? ' ' + tx('· Group {0}', groupLetter(m.group)) : ''), (m.a ? name(m.a) : placeLabel(t, m, 'a')) + ' – ' + (m.b ? name(m.b) : placeLabel(t, m, 'b')), m.done ? m.sa + ' : ' + m.sb : '',
   ]), 'td')).join('')
   const rank = ranking(t)
-  const placeWord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th')
-  const tableOf = (rows) => '<table><thead>' + tr(['#', 'Team', 'P', 'W', 'L', '+/−', 'Pts'], 'th') + '</thead><tbody>' + rows.map((r, i) => tr([i + 1, withPlayers(r.team), r.p, r.w, r.l + r.t, r.diff, r.pts], 'td')).join('') + '</tbody></table>'
-  const rankTable = '<table><thead>' + tr(['Place', 'Team'], 'th') + '</thead><tbody>' + rank.map((g) => tr([placeWord(g.place), g.teams.map(withPlayers).join(' / ')], 'td')).join('') + '</tbody></table>'
+  const placeWord = ordinal
+  const tableOf = (rows) => '<table><thead>' + tr(['#', tx('Team'), 'P', 'W', 'L', '+/−', tx('Pts')], 'th') + '</thead><tbody>' + rows.map((r, i) => tr([i + 1, withPlayers(r.team), r.p, r.w, r.l + r.t, r.diff, r.pts], 'td')).join('') + '</tbody></table>'
+  const rankTable = '<table><thead>' + tr([tx('Place'), tx('Team')], 'th') + '</thead><tbody>' + rank.map((g) => tr([placeWord(g.place), g.teams.map(withPlayers).join(' / ')], 'td')).join('') + '</tbody></table>'
   const table = t.format === 'roundrobin' ? tableOf(standings(t))
-    : t.format === 'groups' ? Array.from({ length: t.groups }, (_, g) => '<h3>Group ' + groupLetter(g) + '</h3>' + tableOf(standings(t, g))).join('') + '<h3>Final ranking</h3>' + rankTable
+    : t.format === 'groups' ? Array.from({ length: t.groups }, (_, g) => '<h3>' + tx('Group {0}', groupLetter(g)) + '</h3>' + tableOf(standings(t, g))).join('') + '<h3>' + tx('Final ranking') + '</h3>' + rankTable
       : rankTable
   const rec = playerRecords(t).filter((r) => r.w + r.l + r.t > 0)
   const done = isFinished(t)
   const champ = done && rank[0] && rank[0].teams.length === 1 ? rank[0].teams[0] : null
-  const banner = champ ? `<div class="champ"><div class="champ-cap">${t.format === 'roundrobin' ? 'Winners' : 'Champions'}</div><div class="champ-name">${esc(name(champ))}</div><div class="champ-players">${esc(teamPlayers(t, champ).join(' · '))}</div></div>` : ''
-  const players = rec.length ? '<table><thead>' + tr(['Player', 'W–L', '+/−'], 'th') + '</thead><tbody>' + rec.map((r) => tr([r.name, r.w + '–' + r.l, r.diff], 'td')).join('') + '</tbody></table>' : ''
+  const banner = champ ? `<div class="champ"><div class="champ-cap">${t.format === 'roundrobin' ? tx('Winners') : tx('Champions')}</div><div class="champ-name">${esc(name(champ))}</div><div class="champ-players">${esc(teamPlayers(t, champ).join(' · '))}</div></div>` : ''
+  const players = rec.length ? '<table><thead>' + tr([tx('Player'), 'W–L', '+/−'], 'th') + '</thead><tbody>' + rec.map((r) => tr([r.name, r.w + '–' + r.l, r.diff], 'td')).join('') + '</tbody></table>' : ''
   const html = `<!doctype html><html><head>${reportHead(t.name)}<style>
       ${reportStyles('A4 portrait')}
       table{font-size:12px;margin-bottom:14px}
@@ -543,14 +544,14 @@ export function exportTournamentPdf(t) {
       .champ-name{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:28px;text-transform:uppercase;line-height:1.1}
       .champ-players{font-size:12px;color:#555}
     </style></head><body>
-    ${reportHeader({ title: t.name, subtitle: done ? 'Bracket and results' : 'Game plan and results', metaLines: [longDate(new Date((t.date || todayIso()) + 'T12:00:00')), t.teams.length + ' teams · ' + t.minutes + ' min per game'] })}
+    ${reportHeader({ title: t.name, subtitle: done ? tx('Bracket and results') : tx('Game plan and results'), metaLines: [longDate(new Date((t.date || todayIso()) + 'T12:00:00')), tx('{0} teams · {1} min per game', t.teams.length, t.minutes)] })}
     ${banner}
     ${bracketHtml(t)}
-    <h3>Schedule</h3>
+    <h3>${txc('tournament', 'Schedule')}</h3>
     <table><thead>${tr(head, 'th')}</thead><tbody>${sched}</tbody></table>
-    <h3>${t.format === 'roundrobin' ? 'Table' : t.format === 'groups' ? 'Groups' : 'Ranking'}</h3>
+    <h3>${t.format === 'roundrobin' ? tx('Table') : t.format === 'groups' ? tx('Groups') : tx('Ranking')}</h3>
     ${table}
-    ${players ? '<h3>Players</h3>' + players : ''}
+    ${players ? '<h3>' + tx('Players') + '</h3>' + players : ''}
     ${reportFooter()}
     </body></html>`
   openReportWindow(html, slugOf(t.name || 'tournament') + '.html')
@@ -586,7 +587,7 @@ function bracketHtml(t) {
   const box = (m) => {
     const w = winnerOf(t, m)
     const row = (id, score, side) => {
-      const label = id ? teamName(t, id) : m.bye ? 'bye' : placeLabel(t, m, side)
+      const label = id ? teamName(t, id) : m.bye ? tx('bye') : placeLabel(t, m, side)
       return `<div class="b-row${m.done && !m.bye && w === id ? ' win' : ''}${id ? '' : ' tbd'}"><span class="n">${esc(label)}</span>${m.done && !m.bye ? `<span class="s">${score}</span>` : ''}</div>`
     }
     return `<div class="b-game${m.bye ? ' bye' : ''}">${row(m.a, m.sa, 'a')}${row(m.b, m.sb, 'b')}</div>`
@@ -597,12 +598,12 @@ function bracketHtml(t) {
     const third = ms.find((m) => m.third)
     const head = matchLabel(t, main[0] || ms[0])
     const games = third
-      ? `<div style="flex:1"></div>${main.map(box).join('')}<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end"><div class="b-label">Game for 3rd place</div>${box(third)}</div>`
+      ? `<div style="flex:1"></div>${main.map(box).join('')}<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end"><div class="b-label">${tx('Game for 3rd place')}</div>${box(third)}</div>`
       : main.map(box).join('')
     return `<div class="b-col"><div class="b-head">${esc(head)}</div><div class="b-games">${games}</div></div>`
   }).join('')
   const height = Math.max(150, firstCount * 62 + 20)
-  return `<h3>${t.format === 'groups' ? 'Knockout' : 'Bracket'}</h3><div class="bracket" style="height:${height}px">${cols}</div>`
+  return `<h3>${t.format === 'groups' ? tx('Knockout') : tx('Bracket')}</h3><div class="bracket" style="height:${height}px">${cols}</div>`
 }
 
 // Certificates: one A4 page each, for the teams on the first places (`top`),

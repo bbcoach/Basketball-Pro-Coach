@@ -16,14 +16,15 @@
 // Everything that draws a note — the 2D court, the PDF handout, the 3D floor —
 // goes through noteElements(), so they cannot drift apart.
 import { cleanFreehandPath, smoothPoly } from './board-geometry'
+import { tx } from './i18n'
 
 export const NOTE_COLORS = ['#ffffff', '#f5b82e', '#ff5d4a', '#35c6ff', '#5ad17a']
 export const NOTE_SHAPES = [
-  ['path', '✎︎', 'Free'],
-  ['line', '╱︎', 'Line'],
-  ['arrow', '➚︎', 'Arrow'],
-  ['oval', '◯︎', 'Circle'],
-  ['box', '▢︎', 'Box'],
+  ['path', '✎︎', tx('Free')],
+  ['line', '╱︎', tx('Line')],
+  ['arrow', '➚︎', tx('Arrow')],
+  ['oval', '◯︎', tx('Circle')],
+  ['box', '▢︎', tx('Box')],
 ]
 const KINDS = ['path', 'line', 'arrow', 'oval', 'box', 'text']
 export const NOTE_MAX = 80

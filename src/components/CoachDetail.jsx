@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useApp } from '../state/store'
 import { raised, field, chipSurface } from '../theme'
 import { readPlayerPhoto } from '../lib/photo'
+import { tx } from '../lib/i18n'
 
 const sectionLabel = (text) => (
   <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: 'rgba(255,255,255,.4)' }}>{text}</div>
@@ -27,7 +28,7 @@ export default function CoachDetail() {
     try {
       set({ photo: await readPlayerPhoto(file) })
     } catch (err) {
-      showToast(err.message || "Couldn't read that photo.")
+      showToast(err.message || tx('Couldn\'t read that photo.'))
     }
   }
   const initial = (coach.name || '?').trim().charAt(0).toUpperCase()
@@ -46,20 +47,20 @@ export default function CoachDetail() {
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 15.5, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{coach.name}</div>
           <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)', marginTop: 2 }}>
-            <span onClick={pickPhoto} style={{ cursor: 'pointer' }}>{coach.photo ? 'Change photo' : 'Add photo'}</span>
-            {coach.photo && <> · <span onClick={() => set({ photo: '' })} style={{ cursor: 'pointer' }}>Remove</span></>}
+            <span onClick={pickPhoto} style={{ cursor: 'pointer' }}>{coach.photo ? tx('Change photo') : tx('Add photo')}</span>
+            {coach.photo && <> · <span onClick={() => set({ photo: '' })} style={{ cursor: 'pointer' }}>{tx('Remove')}</span></>}
           </div>
         </div>
-        <div onClick={closeCoachDetail} style={{ flex: 'none', padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>Done</div>
+        <div onClick={closeCoachDetail} style={{ flex: 'none', padding: '8px 12px', borderRadius: 12, background: 'rgba(255,255,255,.08)', color: '#fff', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}>{tx('Done')}</div>
       </div>
       <input ref={photoRef} type="file" accept="image/*" onChange={onPhotoFile} style={{ display: 'none' }} />
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 8 }}>
         <div style={{ padding: 12, borderRadius: 16, display: 'flex', flexDirection: 'column', gap: 8, ...raised(.04, .09) }}>
-          {sectionLabel('Contact')}
-          <input type="tel" value={coach.phone || ''} onChange={(e) => set({ phone: e.target.value })} placeholder="Phone" style={{ ...field() }} />
-          <input type="email" value={coach.email || ''} onChange={(e) => set({ email: e.target.value })} placeholder="Email" style={{ ...field() }} />
-          <textarea value={coach.address || ''} onChange={(e) => set({ address: e.target.value })} placeholder="Address" rows={2} style={{ ...field(), resize: 'vertical', fontFamily: 'inherit' }} />
+          {sectionLabel(tx('Contact'))}
+          <input type="tel" value={coach.phone || ''} onChange={(e) => set({ phone: e.target.value })} placeholder={tx('Phone')} style={{ ...field() }} />
+          <input type="email" value={coach.email || ''} onChange={(e) => set({ email: e.target.value })} placeholder={tx('Email')} style={{ ...field() }} />
+          <textarea value={coach.address || ''} onChange={(e) => set({ address: e.target.value })} placeholder={tx('Address')} rows={2} style={{ ...field(), resize: 'vertical', fontFamily: 'inherit' }} />
         </div>
       </div>
     </div>
