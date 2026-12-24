@@ -79,7 +79,7 @@ function initialState() {
     importOpen: false, importErr: '', importText: '',
 
     // teams (each team owns its own roster, games and attendance sessions)
-    teams: [], activeTeamId: null, teamsDetail: false, teamRemoveAsk: null,
+    teams: [], activeTeamId: null, teamsDetail: false, teamsFrom: null, teamRemoveAsk: null,
 
     // stat tracker (roster is shared with attendance, scoped to the active team)
     statsTab: 'games', statsFrom: null, roster: [], selPlayer: null, nameIn: '', numIn: '', editId: null, playerDetailId: null,
@@ -847,16 +847,23 @@ export function AppProvider({ children }) {
   // Landing on "Games" with an empty roster is a dead end — you can start a
   // game, but Live tracking then has no players to tap. Send a first-time
   // coach straight to "Roster" instead, where the fix actually is.
-  const openStats = () => set({ screen: 'stats', playing: false, statsTab: stateRef.current.roster.length ? 'games' : 'roster' })
+  const openStats = () => set({ screen: 'stats', playing: false, statsTab: 'games' })
   // the stat tracker also opens from Game Day, and "back" then goes back there
-  const openStatsFromGameDay = () => set({ screen: 'stats', statsFrom: 'gameday', playing: false, statsTab: stateRef.current.roster.length ? 'games' : 'roster' })
+  const openStatsFromGameDay = () => set({ screen: 'stats', statsFrom: 'gameday', playing: false, statsTab: 'games' })
   const closeStats = () => set({ screen: stateRef.current.statsFrom === 'gameday' ? 'gameday' : 'home', statsFrom: null, activeGameId: null, statsTab: 'games' })
   const openAttend = () => set({ screen: 'attend' })
   const closeAttend = () => set({ screen: 'home', openSession: null })
   const openPractice = () => set({ screen: 'practice' })
   const closePractice = () => set({ screen: 'home', openPlan: null })
-  const openTeams = () => set({ screen: 'teams', teamsDetail: false })
-  const closeTeams = () => set({ screen: 'home', teamsDetail: false })
+  const openTeams = () => set({ screen: 'teams', teamsDetail: false, teamsFrom: null })
+  // The roster and the coaches are edited in one place only: Teams & roster.
+  // Attendance and the stat tracker jump straight to the active team there,
+  // and back (button or gesture) returns to where the coach came from.
+  const openRoster = (from) => set({ screen: 'teams', teamsDetail: true, teamsFrom: from || null })
+  const closeTeams = () => {
+    const from = stateRef.current.teamsFrom
+    set({ screen: from || 'home', teamsDetail: false, teamsFrom: null })
+  }
   const openSchedule = () => set({ screen: 'schedule' })
   const openGameDay = () => set({ screen: 'gameday' })
   const closeGameDay = () => set({ screen: 'home' })
@@ -931,7 +938,7 @@ export function AppProvider({ children }) {
     if (t) set(activateTeam(t))
   }
   const selectTeam = (id) => { switchTeam(id); set({ teamsDetail: true }) }
-  const backToTeamsList = () => set({ teamsDetail: false })
+  const backToTeamsList = () => { if (stateRef.current.teamsFrom) closeTeams(); else set({ teamsDetail: false }) }
   const newTeam = () => {
     const s = stateRef.current
     const entry = { id: 'tm' + Date.now(), name: tx('New team {0}', s.teams.length + 1), roster: [], coaches: [], games: [], sessions: [], events: [] }
@@ -1130,7 +1137,7 @@ export function AppProvider({ children }) {
   const logStat = (key) => {
     const s = stateRef.current
     if (!s.activeGameId) return
-    if (!s.selPlayer) { set({ statsTab: s.roster.length ? 'live' : 'roster' }); return }
+    if (!s.selPlayer) { if (s.roster.length) set({ statsTab: 'live' }); else openRoster('stats'); return }
     const game = s.games.find((g) => g.id === s.activeGameId)
     if (!game || game.onCourt.indexOf(s.selPlayer) < 0) return
     persistGames((gs) => gs.map((x) => (x.id === s.activeGameId ? { ...x, log: x.log.concat([{ p: s.selPlayer, k: key, ts: Date.now() }]) } : x)))
@@ -1182,7 +1189,7 @@ export function AppProvider({ children }) {
     const s = stateRef.current
     persistGames((gs) => gs.map((x) => (x.id === s.activeGameId ? { ...x, log: [] } : x)))
     persistRoster(() => [])
-    set({ resetAsk: false, selPlayer: null, editId: null, nameIn: '', numIn: '', playerDetailId: null, statsTab: 'roster' })
+    set({ resetAsk: false, selPlayer: null, editId: null, nameIn: '', numIn: '', playerDetailId: null, statsTab: 'games' })
   }
 
   // ── games ───────────────────────────────────────────────────
@@ -1471,7 +1478,7 @@ export function AppProvider({ children }) {
     closeShareCode, sharePlay, shareDrill, shareCurrentPlay,
     openImport, closeImport, setImportText, submitImport,
     enterFullScreen, exitFullScreen, setView3d, setCam3d, setPaths3d, setQuality3d, cyclePov,
-    openStats, openStatsFromGameDay, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, closeTeams, openInfo, closeInfo,
+    openStats, openStatsFromGameDay, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, openRoster, closeTeams, openInfo, closeInfo,
     openSchedule, closeSchedule, openGameDay, closeGameDay, goToSession, goToGame, openBackup, closeBackup, openSync, closeSync,
     askConfirm, closeConfirm, runConfirm, showToast,
     selectTeam, backToTeamsList, newTeam, renameTeam, askRemoveTeam, closeRemoveTeam, confirmRemoveTeam,

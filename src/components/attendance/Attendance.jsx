@@ -4,8 +4,7 @@ import { useApp } from '../../state/store'
 import { ACCENT } from '../../state/config'
 import ScreenHeader from '../ScreenHeader'
 import Tabs from '../Tabs'
-import RosterEditor from '../RosterEditor'
-import CoachesEditor from '../CoachesEditor'
+import RosterLink from '../RosterLink'
 import ActionHint from '../ActionHint'
 import { exportAttendancePdf, exportPersonAttendancePdf } from '../../lib/reports'
 import { fmtDate, plural, todayIso } from '../../lib/dates'
@@ -66,7 +65,7 @@ function SessionsTab() {
 }
 
 function SessionOpen() {
-  const { state, set, backToSessions, setSessionDate, setSessionTime, setSessionPlan, markAttendance, markCoachAttendance, askConfirm } = useApp()
+  const { state, openRoster, backToSessions, setSessionDate, setSessionTime, setSessionPlan, markAttendance, markCoachAttendance, askConfirm } = useApp()
   const { sessions, openSession: openId, roster, coaches, plans } = state
   const session = sessions.find((x) => x.id === openId)
   const [unlockedId, setUnlockedId] = useState(null)
@@ -123,7 +122,7 @@ function SessionOpen() {
       {/* Rendered outside the flex:1/overflow:auto region below — that region
           can get squeezed to a sliver on a short screen (e.g. Safari's URL
           bar eating viewport height), clipping this hint instead of showing it. */}
-      {!roster.length && <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => set({ attendTab: 'roster' })} />}
+      {!roster.length && <ActionHint text={tx('No players yet.')} actionLabel={tx('Add roster')} onAction={() => openRoster('attend')} />}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {roster.map((p) => {
@@ -173,6 +172,7 @@ function SessionOpen() {
           </div>
         </div>
       )}
+      {!!roster.length && <RosterLink from="attend" coaches style={{ marginTop: 10 }} />}
       </div>
     </div>
   )
@@ -273,6 +273,7 @@ function SummaryTab() {
     .sort((a, b) => b.pct - a.pct || b.inn - a.inn)
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, padding: '0 18px' }}>
+      <RosterLink from="attend" coaches style={{ marginBottom: 4 }} />
       {!!roster.length && (
         <div
           onClick={() => { exportAttendancePdf(roster, coaches, sessions, teamName); showToast(tx('Opening PDF…')) }}
@@ -325,14 +326,8 @@ export default function Attendance() {
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 97, background: '#0b0b0d', display: 'flex', flexDirection: 'column', padding: 'var(--safe-top) 0 calc(var(--safe-bottom) + 12px)' }}>
       <ScreenHeader title={tx('Attendance')} line={line} onClose={closeAttend} />
-      <Tabs tabs={[['sessions', tx('Sessions')], ['roster', tx('Roster')], ['summary', tx('Summary')]]} active={attendTab} onChange={(k) => set({ attendTab: k, openSession: null })} />
-      {attendTab === 'sessions' && (openSession ? <SessionOpen /> : <SessionsTab />)}
-      {attendTab === 'roster' && (
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <RosterEditor grow={false} emptyHint={tx('The roster is shared with game stats — add each player once.')} />
-          <CoachesEditor emptyHint={tx('Add your coaches to track their training attendance.')} />
-        </div>
-      )}
+      <Tabs tabs={[['sessions', tx('Sessions')], ['summary', tx('Summary')]]} active={attendTab} onChange={(k) => set({ attendTab: k, openSession: null })} />
+      {attendTab !== 'summary' && (openSession ? <SessionOpen /> : <SessionsTab />)}
       {attendTab === 'summary' && <SummaryTab />}
     </div>
   )
