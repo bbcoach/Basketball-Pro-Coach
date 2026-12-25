@@ -22,7 +22,7 @@ import { ROUTE_COLORS } from './routeColors'
 //   view.setCourtView('half' | 'full')
 //   view.setPaths(true | false)   // the step's routes drawn on the floor
 //   view.setQuality('high' | 'medium' | 'low' | 'export')
-//   view.setCamera('court' | 'pov' | 'free' | 'overview', playerId)
+//   view.setCamera('court' | 'tv' | 'follow' | 'pov' | 'free' | 'director' | 'overview', playerId)
 //   view.renderNow(t)             // draws that frame right now (video export)
 //   view.render(t)                // t in 0…1 along the play; drawn soon
 //   view.dispose()
@@ -305,6 +305,7 @@ const camera = new THREE.PerspectiveCamera(50, W / H, 0.05, 160)
 // the court with a 50° lens; widen it as the picture narrows.
 let lensPov = false
 let lensOver = false
+let lensTv = false
 // Where the overview camera (the video) stands and what it looks at: high
 // behind the half-court line (behind the baseline on a full court). A wide
 // picture can come in closer and lower than a tall one. `dist` is the way
@@ -325,8 +326,10 @@ function fitLens() {
     camera.updateProjectionMatrix()
     return
   }
-  // through his own eyes the lens is wider, to take in the hands as well
-  const fov = lensPov ? (a < 1 ? 100 : 80) : a < 1 ? Math.min(72, 50 / Math.max(0.6, a)) : 50
+  // through his own eyes the lens is wider, to take in the hands as well; the
+  // side-line camera keeps a longer lens even upright, or the near stands
+  // under it would fill the bottom of a tall picture
+  const fov = lensPov ? (a < 1 ? 100 : 80) : lensTv ? (a < 1 ? 50 : 48) : a < 1 ? Math.min(72, 50 / Math.max(0.6, a)) : 50
   camera.aspect = a
   if (camera.fov !== fov) camera.fov = fov
   camera.updateProjectionMatrix()
@@ -1604,9 +1607,17 @@ function keepOutOfBodies(p) {
 
 // ── per-frame update ───────────────────────────────────────────────────
 let look = null
-// the camera: 'court' (low, behind the play), 'pov' (through a player's eyes)
-// or 'free' (orbiting the ball: drag to turn, pinch or wheel to zoom)
+// the camera: 'court' (low, behind the play), 'tv' (high on the side line,
+// like a broadcast), 'follow' (just behind and above one player, running his
+// route with him), 'pov' (through a player's eyes), 'free' (orbiting the
+// ball: drag to turn, pinch or wheel to zoom) or 'director' (cuts between
+// the others step by step, as a broadcast would)
 const cam = { mode: 'court', povId: null }
+let followPos = null
+let followFwd = null
+let tvZ = null
+let shotKey = null
+let DIRECTOR = [] // per step: { mode, id }
 const free = { yaw: 0, pitch: 0.42, dist: 11 }
 let freeFocus = null
 let flight = null
@@ -2512,26 +2523,60 @@ function updateBlobs() {
   blobs.instanceMatrix.needsUpdate = true
 }
 
+// The director's cut: one camera per step, chosen by what happens in it.
+// The first step sets the scene from high up; a shot or a dribble is seen
+// from just behind the player with the ball, a pass from the side line,
+// anything else from the court. The same angle twice running alternates.
+function planDirector() {
+  const out = []
+  for (let k = 1; k <= N; k++) {
+    const ballAct = actsOf(play.ball).find((a) => a.step === k && a.pts.length)
+    const carrier = CARRIERS[k] && figures[CARRIERS[k].id] ? CARRIERS[k].id : null
+    const carrierP = carrier && play.players.find((p) => p.id === carrier)
+    const carrierAct = carrierP && actsOf(carrierP).find((a) => a.step === k && a.pts.length)
+    let shot
+    if (k === 1 && N > 1) shot = { mode: 'overview' }
+    else if (carrier && ((ballAct && ballAct.type === 'shot') || (carrierAct && (carrierAct.type === 'dribble' || carrierAct.type === 'layup')))) shot = { mode: 'follow', id: carrier }
+    else if (ballAct) shot = { mode: 'tv' }
+    else shot = { mode: 'court' }
+    const prev = out[k - 2]
+    if (prev && prev.mode === shot.mode && shot.mode !== 'follow') shot = { mode: shot.mode === 'tv' ? 'court' : 'tv' }
+    out.push(shot)
+  }
+  return out
+}
+
 // ── view: camera, fading anyone right in front of the lens, draw ───────
 function view(t) {
   const k = stepAtTime(t, N)
   const act = actsOf(play.ball).find((a) => a.step === k && a.pts.length)
   const carrier = !act && CARRIERS[k] ? figures[CARRIERS[k].id] : null
-  const povId = figures[cam.povId] ? cam.povId : (EYE_FIGS.find((f) => f.p.team === 'off') || EYE_FIGS[0] || { p: {} }).p.id
-  const pov = cam.mode === 'pov'
-  const over = cam.mode === 'overview'
-  if (pov !== lensPov || over !== lensOver || over) { lensPov = pov; lensOver = over; fitLens() }
+  let mode = cam.mode
+  let subj = cam.povId
+  if (mode === 'director') {
+    const shot = DIRECTOR[k - 1] || { mode: 'tv' }
+    mode = shot.mode; subj = shot.id
+    // a cut, not a pan: the new angle starts where it belongs
+    const key = k + ':' + mode
+    if (key !== shotKey) { shotKey = key; look = null; followPos = null; followFwd = null; tvZ = null; camPosZ = null }
+  }
+  const povId = figures[subj] ? subj : (EYE_FIGS.find((f) => f.p.team === 'off') || EYE_FIGS[0] || { p: {} }).p.id
+  const pov = mode === 'pov'
+  const over = mode === 'overview'
+  const tvl = mode === 'tv'
+  if (pov !== lensPov || over !== lensOver || tvl !== lensTv || over) { lensPov = pov; lensOver = over; lensTv = tvl; fitLens() }
   // first person: of his own body only the arms are drawn — the hands that
   // hold the ball are what you'd see looking down
   Object.values(figures).forEach((f) => {
-    f.fp = cam.mode === 'pov' && f.p.id === povId
+    f.fp = mode === 'pov' && f.p.id === povId
     f.bodyMesh.visible = !f.fp; f.fpArms.visible = f.fp; f.decal.visible = !f.fp
   })
   extras.forEach(({ ent, mesh }) => { const p = board.entPos(ent, t, N, MARKS); mesh.position.set(toX(p.x), isBall(ent) ? BALL_R : 0, toZ(p.y)) })
   scene.updateMatrixWorld()
   updateBlobs()
   // camera
-  if (cam.mode === 'free') {
+  const followed = mode === 'follow' && figures[povId] ? figures[povId] : null
+  if (mode === 'free') {
     // the point it turns about follows the ball, easing after it
     const tgt = new THREE.Vector3(ball.position.x, 1.0, ball.position.z)
     if (freeFocus) freeFocus.lerp(tgt, 0.12); else freeFocus = tgt
@@ -2542,7 +2587,30 @@ function view(t) {
       Math.max(-6, Math.min(34, freeFocus.z + free.dist * cp * Math.cos(free.yaw))),
     )
     look = freeFocus.clone()
-  } else if (cam.mode === 'pov' && figures[povId]) {
+  } else if (followed) {
+    // just behind and above him, looking the way he goes, so he is always
+    // in the picture with the court in front of him: "that's me, I run there"
+    const p = followed.root.position
+    const fwd = fwdOf(followed)
+    followFwd = followFwd ? followFwd.lerp(fwd, 0.07).normalize() : fwd.clone()
+    const back = W < H ? 4.4 : 3.8
+    const want = new THREE.Vector3(clampN(p.x - followFwd.x * back, -12, 12), W < H ? 3.4 : 2.9, clampN(p.z - followFwd.z * back, -2.5, 30.5))
+    followPos = followPos ? followPos.lerp(want, 0.12) : want
+    camera.position.copy(followPos)
+    const target = new THREE.Vector3(p.x + followFwd.x * 2.6, 0.85, p.z + followFwd.z * 2.6)
+    look = look ? look.lerp(target, 0.16) : target
+  } else if (mode === 'tv') {
+    // high in the stands on the side line, like the main broadcast camera:
+    // the spacing of all ten reads best from here. It pans with the ball.
+    const full = courtView === 'full'
+    const zc = full ? clampN(ball.position.z, 6, 22) : clampN(ball.position.z * 0.3 + 3.6, 4.6, 6.6)
+    tvZ = tvZ === null ? zc : tvZ + (zc - tvZ) * 0.05
+    const wide = W >= H
+    camera.position.set(wide ? 14 : 15, wide ? 8 : 12, tvZ)
+    // on a half court it leans a little towards the basket, so the hoop stays in
+    const target = new THREE.Vector3(ball.position.x * 0.2 - (wide ? 0.5 : 0), 0.2, tvZ - (full ? 0 : 0.7))
+    look = look ? look.lerp(target, 0.08) : target
+  } else if (mode === 'pov' && figures[povId]) {
     const me = figures[povId]
     // at his eyes, a little in front of the face
     const eye = headCentre(me).addScaledVector(fwdOf(me), 0.04)
@@ -2557,7 +2625,7 @@ function view(t) {
     }
     camera.position.copy(eye)
     look = look ? look.lerp(target, 0.08) : target
-  } else if (cam.mode === 'overview') {
+  } else if (mode === 'overview') {
     // for the video: high behind the half-court line (behind the baseline on a
     // full court), looking down the court — everyone in view, nobody hidden
     // behind anybody, the paths readable. It drifts a little with the ball.
@@ -2586,7 +2654,7 @@ function view(t) {
     const d = Math.hypot(f.root.position.x - camera.position.x, f.root.position.z - camera.position.z)
     // fades out from about 3.6 m in to 1.2 m, and down to only a hint of
     // him right in front of the lens
-    const op = f.fp ? 1 : Math.max(0.1, Math.min(1, (d - 1.2) / 2.4))
+    const op = f.fp || f === followed ? 1 : Math.max(0.1, Math.min(1, (d - 1.2) / 2.4))
     f.mats.forEach((m) => { const tr = op < 0.99 || m.map != null; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true } m.opacity = op; m.depthWrite = op > 0.99 || m.map != null })
     // a faded player (right in front of the lens) gets no outline and no
     // eyes — on a see-through body those would float in the air
@@ -2605,6 +2673,15 @@ function view(t) {
   const kStep = stepAtTime(t, N)
   routeGroups.forEach((g, i) => { g.visible = showPaths && i === kStep - 1 })
   if (showPaths) updateRouteProgress(kStep)
+  // following one player: his route (and the ball's, while he has it) stays
+  // bright, everybody else's steps back
+  routeDim.value.fill(1)
+  if (followed && routeInfos[kStep - 1]) {
+    const hasBall = CARRIERS[kStep] && CARRIERS[kStep].id === followed.p.id
+    routeInfos[kStep - 1].forEach(({ id, rid }) => { if (id !== followed.p.id && !(id === 'ball' && hasBall)) routeDim.value[rid] = 0.22 })
+  }
+  focusRing.visible = !!followed
+  if (followed) focusRing.position.set(followed.root.position.x, 0.016, followed.root.position.z)
   const holder = holderAt(t)
   carrierRing.visible = !!holder && !holder.fp
   if (holder) carrierRing.position.set(holder.root.position.x, 0.014, holder.root.position.z)
@@ -2618,12 +2695,14 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v))
 // from a good default
 function initFree(reset) {
   freeFocus = null
-  if (reset) { Object.assign(free, { yaw: 0, pitch: 0.42, dist: 11 }); return }
   const off = camera.position.clone().sub(new THREE.Vector3(ball.position.x, 1.0, ball.position.z))
   const d = off.length() || 11
+  // from a player's eyes (or anywhere right on top of the ball) the camera
+  // would start looking straight down into him: take the good default then
+  if (reset || d < 5) { Object.assign(free, { yaw: 0, pitch: 0.42, dist: 11 }); return }
   free.dist = clampN(d, 4, 24)
   free.yaw = Math.atan2(off.x, off.z)
-  free.pitch = clampN(Math.asin(clampN(off.y / d, -1, 1)), 0.05, 1.45)
+  free.pitch = clampN(Math.asin(clampN(off.y / d, -1, 1)), 0.05, 1.1)
 }
 const dom = renderer.domElement
 const pointers = new Map()
@@ -2804,11 +2883,15 @@ const routeMats = {}
 // trail already covered. Every route material shares this one array.
 const ROUTES_MAX = 40
 const routeProg = { value: new Float32Array(ROUTES_MAX) }
+// and how bright each route is drawn (1, or less for the routes of everyone
+// but the player the camera follows)
+const routeDim = { value: new Float32Array(ROUTES_MAX).fill(1) }
 function passed(mat) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uProg = routeProg
+    sh.uniforms.uDim = routeDim
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float arc; attribute float rid; varying float vArc; varying float vRid;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvArc = arc; vRid = rid;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uProg[' + ROUTES_MAX + ']; varying float vArc; varying float vRid;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float pr = uProg[int(vRid + 0.5)]; diffuseColor.a *= mix(0.3, 1.0, smoothstep(pr - 0.4, pr, vArc)); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uProg[' + ROUTES_MAX + ']; uniform float uDim[' + ROUTES_MAX + ']; varying float vArc; varying float vRid;').replace('#include <color_fragment>', '#include <color_fragment>\n{ int ri = int(vRid + 0.5); float pr = uProg[ri]; diffuseColor.a *= mix(0.3, 1.0, smoothstep(pr - 0.4, pr, vArc)) * uDim[ri]; }')
   }
   mat.customProgramCacheKey = () => 'route-passed'
   return mat
@@ -2996,7 +3079,7 @@ function buildRoutes() {
         if (total0 > 0.3) line = slice(line, cum0, Math.min(ROUTE_GAP, total0 * 0.35), total0)
         const cum = arcsOf(line); const total = cum[cum.length - 1]
         curRid = Math.min(infos.length, ROUTES_MAX - 1)
-        infos.push({ line, cum, at: moverOf(ent), rid: curRid })
+        infos.push({ line, cum, at: moverOf(ent), rid: curRid, id: ent.id })
         const dash = ty === 'pass' ? [0.34, 0.26] : ty === 'shot' ? [0.06, 0.26] : ty === 'handoff' ? [0.02, 0.12, 0.22, 0.12] : null
         for (const [arr, hw] of [[glowA, ROUTE_R + EDGE + GLOW], [edge, ROUTE_R + EDGE], [inkA, ROUTE_R]]) {
           addStroke(arr, line, hw, dash)
@@ -3060,6 +3143,10 @@ carrierRing.add(new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: GOL
 carrierRing.children.forEach((m) => { m.renderOrder = 3; m.frustumCulled = false })
 carrierRing.visible = false
 scene.add(carrierRing)
+// the player the camera follows: a white ring round his feet, outside the gold one
+const focusRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.8, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }))
+focusRing.renderOrder = 3; focusRing.frustumCulled = false; focusRing.visible = false
+scene.add(focusRing)
 // the holder: whoever carries it; on a pass, the passer until half way, then
 // the one it is going to; on a shot, the shooter until it has left his hands
 function holderAt(t) {
@@ -3142,6 +3229,7 @@ return {
     FIGS = Object.values(figures)
     bake()
     buildRoutes()
+    DIRECTOR = planDirector()
     camPosZ = null; look = null
     dirty = true; schedule()
   },
@@ -3150,8 +3238,9 @@ return {
   setPaths(on) { showPaths = !!on; dirty = true; schedule() },
   setCourtView(v) { if (v !== courtView) { courtView = v; camPosZ = null; look = null; dirty = true; schedule() } },
   setCamera(mode, povId) {
-    if (mode === 'free' && cam.mode !== 'free') initFree(false)
+    if (mode === 'free' && cam.mode !== 'free') initFree(cam.mode === 'pov')
     cam.mode = mode; cam.povId = povId || null; look = null
+    followPos = null; followFwd = null; tvZ = null; shotKey = null
     dom.style.touchAction = mode === 'free' ? 'none' : 'auto'
     dom.style.cursor = mode === 'free' ? 'grab' : 'default'
     dirty = true; schedule()

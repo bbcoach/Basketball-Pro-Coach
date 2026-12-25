@@ -13,6 +13,18 @@ import { tx } from '../../lib/i18n'
 // The key to the colours of the routes drawn in the current step. `style`
 // places it: over the corner of the picture, or (in full screen) clear of the
 // camera buttons.
+// With the player camera on: behind him ⇄ through his eyes.
+export function EyesPill({ style }) {
+  const { state, toggleEyes } = useApp()
+  if (state.cam3d !== 'follow' && state.cam3d !== 'pov') return null
+  const on = state.cam3d === 'pov'
+  return (
+    <div onClick={toggleEyes} role="switch" aria-checked={on} style={{ padding: '7px 12px', borderRadius: 99, background: on ? '#e8b13c' : 'rgba(10,10,12,.72)', border: '1px solid ' + (on ? '#e8b13c' : 'rgba(255,255,255,.14)'), color: on ? '#101012' : '#fff', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', ...style }}>
+      {tx('◉ First person')}
+    </div>
+  )
+}
+
 export function RouteKey({ style }) {
   const { state } = useApp()
   const ents = state.players.concat([state.ball])
@@ -82,6 +94,7 @@ export default function Court3D() {
   return (
     <div ref={host} style={{ position: 'relative', flex: 1, minWidth: 0, minHeight: 0, borderRadius: 10, overflow: 'hidden', background: '#0e0e10' }}>
       {status === 'ready' && !state.fullScreen && <RouteKey style={{ left: 8, top: 8, right: 8 }} />}
+      {status === 'ready' && !state.fullScreen && <EyesPill style={{ position: 'absolute', left: 8, bottom: 8 }} />}
       {note && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,.55)', fontSize: 13, fontWeight: 600 }}>{note}</div>
       )}

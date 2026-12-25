@@ -801,7 +801,11 @@ export function AppProvider({ children }) {
     set({ videoExporting: true, shareStatus: tx('Encoding 3D video… 0%') })
     try {
       const { renderPlayVideo3d } = await import('../lib/videoExport')
+      // filmed from the overview camera, unless the side line, one player or
+      // the director's cut is what the coach is watching
+      const cam = ['tv', 'follow', 'director'].includes(s.cam3d) ? s.cam3d : s.cam3d === 'pov' ? 'follow' : 'overview'
       const blob = await renderPlayVideo3d(play, {
+        cam, povId: s.povId,
         speed: s.speed,
         wide: wide === true,
         onProgress: (frac) => set({ shareStatus: tx('Encoding 3D video… {0}%', Math.round(frac * 100)) }),
@@ -833,13 +837,18 @@ export function AppProvider({ children }) {
   const setCam3d = (cam3d) => set(cam3d === 'free' ? { cam3d, hint: tx('Drag to look around · pinch to zoom · double-tap to reset') } : { cam3d })
   const setQuality3d = (q) => { saveJson('tb.quality3d.v1', q); set({ quality3d: q }) }
   const setPaths3d = (on) => { saveJson('tb.paths3d.v1', !!on); set({ paths3d: !!on }) }
-  // through the next attacker's eyes (the first, if none was chosen yet)
+  // the player camera: following the next player (attackers first, then
+  // defenders), or through his eyes if that is what's on
   const cyclePov = () => set((st) => {
-    const offs = st.players.filter((q) => q.team === 'off')
-    if (!offs.length) return {}
-    const i = offs.findIndex((q) => q.id === st.povId)
-    return { cam3d: 'pov', povId: offs[(i + 1) % offs.length].id }
+    const people = st.players.filter((q) => q.team === 'off').concat(st.players.filter((q) => q.team === 'def'))
+    if (!people.length) return {}
+    const playerCam = st.cam3d === 'pov' || st.cam3d === 'follow'
+    const i = people.findIndex((q) => q.id === st.povId)
+    if (!playerCam) return { cam3d: 'follow', povId: i >= 0 ? people[i].id : people[0].id }
+    return { povId: people[(i + 1) % people.length].id }
   })
+  // behind him ⇄ through his eyes
+  const toggleEyes = () => set((st) => ({ cam3d: st.cam3d === 'pov' ? 'follow' : 'pov' }))
   const enterFullScreen = () => set((s) => ({ fullScreen: true, playing: false, view: 'full', preFullScreenView: s.view }))
   const exitFullScreen = () => set((s) => ({ fullScreen: false, view: s.preFullScreenView || s.view }))
 
@@ -1478,7 +1487,7 @@ export function AppProvider({ children }) {
     closeShareCode, sharePlay, shareDrill, shareCurrentPlay,
     openImport, closeImport, setImportText, submitImport,
     enterFullScreen, exitFullScreen, setView3d, setCam3d, setPaths3d, setQuality3d, cyclePov,
-    openStats, openStatsFromGameDay, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, openRoster, closeTeams, openInfo, closeInfo,
+    toggleEyes, openStats, openStatsFromGameDay, closeStats, openAttend, closeAttend, openPractice, closePractice, openTeams, openRoster, closeTeams, openInfo, closeInfo,
     openSchedule, closeSchedule, openGameDay, closeGameDay, goToSession, goToGame, openBackup, closeBackup, openSync, closeSync,
     askConfirm, closeConfirm, runConfirm, showToast,
     selectTeam, backToTeamsList, newTeam, renameTeam, askRemoveTeam, closeRemoveTeam, confirmRemoveTeam,

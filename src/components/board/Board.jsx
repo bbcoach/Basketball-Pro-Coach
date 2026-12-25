@@ -6,7 +6,7 @@ import { useLandscape } from '../../lib/useLandscape'
 import { useWakeLock } from '../../lib/useWakeLock'
 import ScreenHeader from '../ScreenHeader'
 import Court from './Court'
-import Court3D, { RouteKey } from './Court3D'
+import Court3D, { RouteKey, EyesPill } from './Court3D'
 import { webgl3dSupported } from '../../board3d/support'
 import SaveModal from './modals/SaveModal'
 import PlaysSheet from './modals/PlaysSheet'
@@ -139,32 +139,41 @@ const TILE_ICON = { fontSize: 15, lineHeight: '15px', height: 15, fontWeight: 70
 const TILE_LABEL = { fontSize: 10, lineHeight: '13px', fontWeight: 600, letterSpacing: '-.1px', whiteSpace: 'nowrap' }
 const tileRowStyle = (landscape, cols = 4) => (landscape ? { display: 'grid', gridTemplateColumns: 'repeat(' + cols + ', 1fr)', gap: 5 } : { display: 'flex', gap: 5 })
 
+// The cameras of the 3D view, for the tile row and the full-screen pills:
+// low on the court, high on the side line, one player (tap again for the
+// next one; behind him or through his eyes), free to turn and zoom, or the
+// director cutting between them.
+function useCameras() {
+  const { state, setCam3d, cyclePov } = useApp()
+  const who = state.players.find((p) => p.id === state.povId) || state.players.find((p) => p.team === 'off')
+  const playerCam = state.cam3d === 'follow' || state.cam3d === 'pov'
+  return [
+    { id: 'court', icon: '▤︎', label: tx('Court'), active: state.cam3d === 'court', onClick: () => setCam3d('court') },
+    { id: 'tv', icon: '▭︎', label: tx('TV'), active: state.cam3d === 'tv', onClick: () => setCam3d('tv') },
+    { id: 'player', icon: '◉︎', label: who ? tx('Player {0}', who.label || '') : tx('Player'), active: playerCam, onClick: cyclePov },
+    { id: 'free', icon: '↻︎', label: tx('Free'), active: state.cam3d === 'free', onClick: () => setCam3d('free') },
+    { id: 'director', icon: '✂︎', label: tx('Director'), active: state.cam3d === 'director', onClick: () => setCam3d('director') },
+  ]
+}
+
 // In the 3D view the drawing tools do nothing, so their row becomes the
-// camera: low on the court, through one attacker's eyes (tap again for the
-// next one), or free to turn and zoom — the step's paths on the floor, on or off — and a way back
-// to 2D to change the play.
+// cameras, and whether the step's paths are drawn on the floor. Back to 2D
+// to change the play is the lit 3D button at the top.
 function CameraRow() {
-  const { state, setCam3d, cyclePov, setView3d, setPaths3d } = useApp()
+  const { state, setPaths3d } = useApp()
   const landscape = useLandscape()
-  const pov = state.players.find((p) => p.id === state.povId) || state.players.find((p) => p.team === 'off')
+  const cams = useCameras()
   const tile = (active) => tileStyle(active, landscape)
   return (
     <div style={{ padding: landscape ? '2px 4px 8px' : '2px 12px 8px' }}>
       <div style={tileRowStyle(landscape, 3)}>
-        <div onClick={() => setCam3d('court')} style={tile(state.cam3d === 'court')}>
-          <div style={TILE_ICON}>▤︎</div><div style={TILE_LABEL}>{tx('Court')}</div>
-        </div>
-        <div onClick={() => (state.cam3d === 'pov' ? cyclePov() : setCam3d('pov'))} style={tile(state.cam3d === 'pov')}>
-          <div style={TILE_ICON}>◉︎</div><div style={TILE_LABEL}>{pov ? tx('Player {0}', pov.label || '') : tx('Player')}</div>
-        </div>
-        <div onClick={() => setCam3d('free')} style={tile(state.cam3d === 'free')}>
-          <div style={TILE_ICON}>↻︎</div><div style={TILE_LABEL}>{tx('Free')}</div>
-        </div>
+        {cams.map((c) => (
+          <div key={c.id} onClick={c.onClick} style={tile(c.active)} aria-pressed={c.active}>
+            <div style={TILE_ICON}>{c.icon}</div><div style={TILE_LABEL}>{c.label}</div>
+          </div>
+        ))}
         <div onClick={() => setPaths3d(!state.paths3d)} style={tile(state.paths3d)} aria-pressed={state.paths3d}>
           <div style={TILE_ICON}>∿︎</div><div style={TILE_LABEL}>{tx('Paths')}</div>
-        </div>
-        <div onClick={() => setView3d(false)} style={tile(false)}>
-          <div style={TILE_ICON}>✥︎</div><div style={TILE_LABEL}>{tx('Edit in 2D')}</div>
         </div>
       </div>
     </div>
@@ -419,24 +428,23 @@ function FullScreenControls() {
 
 // Full screen in 3D: the camera choice where the drawing tools would be.
 function FullScreenCamera() {
-  const { state, setCam3d, cyclePov, setPaths3d } = useApp()
+  const { state, setPaths3d } = useApp()
   const landscape = useLandscape()
-  const pov = state.players.find((p) => p.id === state.povId) || state.players.find((p) => p.team === 'off')
+  const cams = useCameras()
   const pill = (active) => ({ padding: '9px 14px', borderRadius: 99, background: active ? ACCENT : 'rgba(10,10,12,.62)', color: active ? '#101012' : '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' })
   return (
     <>
       <div style={landscape
         ? { position: 'absolute', top: 'calc(64px + env(safe-area-inset-top, 0px))', right: 16, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }
-        : { position: 'absolute', top: 'calc(70px + env(safe-area-inset-top, 0px))', left: 16, zIndex: 60, display: 'flex', gap: 8 }}>
-        <div onClick={() => setCam3d('court')} style={pill(state.cam3d === 'court')}>{tx('Court')}</div>
-        <div onClick={() => (state.cam3d === 'pov' ? cyclePov() : setCam3d('pov'))} style={pill(state.cam3d === 'pov')}>{pov ? tx('Player {0}', pov.label || '') : tx('Player')}</div>
-        <div onClick={() => setCam3d('free')} style={pill(state.cam3d === 'free')}>{tx('Free')}</div>
+        : { position: 'absolute', top: 'calc(70px + env(safe-area-inset-top, 0px))', left: 16, right: 16, zIndex: 60, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {cams.map((c) => <div key={c.id} onClick={c.onClick} style={pill(c.active)}>{c.label}</div>)}
         <div onClick={() => setPaths3d(!state.paths3d)} style={pill(state.paths3d)}>{tx('Paths')}</div>
+        <EyesPill style={{ padding: '9px 14px', fontSize: 12.5 }} />
       </div>
       {/* the key to the route colours: below the buttons upright, up in the left corner when wide */}
       <RouteKey style={landscape
         ? { zIndex: 60, left: 'calc(16px + env(safe-area-inset-left, 0px))', top: 'calc(16px + env(safe-area-inset-top, 0px))', right: 200 }
-        : { zIndex: 60, left: 16, right: 16, top: 'calc(116px + env(safe-area-inset-top, 0px))' }} />
+        : { zIndex: 60, left: 16, right: 16, top: 'calc(162px + env(safe-area-inset-top, 0px))' }} />
     </>
   )
 }
