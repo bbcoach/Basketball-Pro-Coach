@@ -350,7 +350,7 @@ export async function renderPlayVideo(play, { fps = 30, speed = 1, onProgress } 
 // behind the half-court line, everyone in view), copied onto a plain canvas
 // and handed to the encoder. Portrait 9:16 for a phone, or wide 16:9 for a
 // tablet, a laptop or a projector. The key to the route colours sits in the top-left corner.
-export async function renderPlayVideo3d(play, { fps = 30, speed = 1, wide = false, onProgress } = {}) {
+export async function renderPlayVideo3d(play, { fps = 30, speed = 1, wide = false, onProgress, cam = 'overview', povId = null } = {}) {
   const totalSteps = Math.max(1, play.steps || 1)
   const players = play.players || []
   const outW = wide ? 1280 : 720
@@ -378,7 +378,7 @@ export async function renderPlayVideo3d(play, { fps = 30, speed = 1, wide = fals
     view.setBoard({ view: play.view, steps: totalSteps, players, ball: play.ball || { x: 750, y: 1300, acts: [] }, autoDef: play.autoDef !== false, helpDef: !!play.helpDef, defenseDelay: play.defenseDelay })
     view.setCourtView(play.view === 'full' ? 'full' : 'half')
     view.setPaths(true)
-    view.setCamera('overview')
+    view.setCamera(cam, povId)
     view.resize()
 
     const canvas = document.createElement('canvas')
