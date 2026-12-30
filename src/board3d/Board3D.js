@@ -457,7 +457,7 @@ function floorMaps() {
 // screens and the dim stands — as a blurred environment for the glossy coat.
 function hallEnvironment() {
   const env = new THREE.Scene(); env.background = new THREE.Color(0x060608)
-  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(20), side: THREE.DoubleSide })
+  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(4), side: THREE.DoubleSide })
   for (const z of [1, 7.5, 14, 20.5, 27]) for (const x of [-7, -3.5, 3.5, 7]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(Math.PI / 2), lamp); m.position.set(x, 15, z - 14); env.add(m) }
   // and the floodlights round the top of the stands, which a low camera sees
   // mirrored as long bright streaks across the far end of the court
@@ -471,7 +471,7 @@ function hallEnvironment() {
   const stands = new THREE.Mesh(new THREE.CylinderGeometry(16, 11, 8, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.065, 0.085), side: THREE.BackSide }))
   stands.position.y = 3; stands.scale.set(1, 1, 1.6); env.add(stands)
   const pm = new THREE.PMREMGenerator(renderer)
-  const rt = pm.fromScene(env, 0.02)
+  const rt = pm.fromScene(env, 0.01)
   pm.dispose()
   return rt.texture
 }
@@ -479,7 +479,7 @@ const floorCc = { value: 0.15 }
 const floorPlain = new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.82, metalness: 0 })
 const floorGloss = (() => {
   const { normal, rough } = floorMaps()
-  const m = new THREE.MeshPhysicalMaterial({ map: floorPlain.map, roughness: 1, roughnessMap: rough, normalMap: normal, normalScale: new THREE.Vector2(0.55, 0.55), metalness: 0, specularIntensity: 0.35, clearcoat: 1, clearcoatRoughness: 0.1, envMap: hallEnvironment(), envMapIntensity: 1 })
+  const m = new THREE.MeshPhysicalMaterial({ map: floorPlain.map, roughness: 1, roughnessMap: rough, normalMap: normal, normalScale: new THREE.Vector2(0.55, 0.55), metalness: 0, specularIntensity: 0.35, clearcoat: 1, clearcoatRoughness: 0.05, envMap: hallEnvironment(), envMapIntensity: 1 })
   // the key light is one huge lamp: mirrored at full strength it would burn
   // a white hole into the varnish. The coat shows the hall's lamps instead.
   m.onBeforeCompile = (sh) => {
