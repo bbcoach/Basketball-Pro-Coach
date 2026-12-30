@@ -7,6 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { routeExtras, makeBoard, stepAtTime, stepSecs, actsOf, baseAt, isCone, isBall, STEP_SECS } from '../lib/board-geometry'
 import { COND } from '../theme'
 import { noteElements, noteVisible } from '../lib/notes'
@@ -215,7 +216,11 @@ const gradePass = new ShaderPass(GradeShader)
 // FXAA last, on the finished picture: smooths the stair-steps on lines and
 // outlines in the distance
 const fxaaPass = new ShaderPass(FXAAShader)
-composer.addPass(renderPass); composer.addPass(compositePass); composer.addPass(outlinePass); composer.addPass(gradePass); composer.addPass(new OutputPass()); composer.addPass(fxaaPass)
+// Bloom: the lamps, the glints of light on the varnish and the camera
+// flashes in the stands bleed a little light round themselves, as they do
+// through a real lens. Only what is brighter than white takes part.
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.45, 1.25)
+composer.addPass(renderPass); composer.addPass(compositePass); composer.addPass(outlinePass); composer.addPass(bloomPass); composer.addPass(gradePass); composer.addPass(new OutputPass()); composer.addPass(fxaaPass)
 renderer.setClearColor(0x000000, 0)
 function sizeComposer() {
   const pr = renderer.getPixelRatio()
@@ -245,6 +250,8 @@ function renderFrame() {
   const bg = scene.background
   // 0) the background layer, then blurred (horizontal, vertical)
   camera.layers.set(BG_LAYER)
+  // (the flashes' size: pixels per metre at one metre, in this picture)
+  crowdU.uPx.value = bgRT.height / (2 * Math.tan((camera.fov * Math.PI) / 360))
   renderer.setRenderTarget(bgRT); renderer.setClearColor(bg || 0x000000, 1); renderer.clear(); scene.background = bg; renderer.render(scene, camera)
   renderer.setClearColor(0x000000, 0)
   // (the low level skips the blur: a small picture stretched up is soft anyway)
@@ -297,6 +304,7 @@ const ENV_RAMP = (() => {
   return t
 })()
 const envMat = (o) => (ENV_TOON ? new THREE.MeshToonMaterial({ gradientMap: ENV_RAMP, ...o }) : new THREE.MeshStandardMaterial({ roughness: 0.8, ...o }))
+const crowdU = { uT: { value: 0 }, uCheer: { value: 0 }, uPx: { value: 400 } }
 const HALL = 0x0e0e10 // the hall's deep blue-grey, in the distance and the haze
 scene.background = new THREE.Color(HALL)
 scene.fog = new THREE.Fog(HALL, 34, 95)
@@ -407,7 +415,80 @@ function courtTexture() {
   t.anisotropy = 8
   return t
 }
-const court = new THREE.Mesh(new THREE.PlaneGeometry(15, 28), new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.82, metalness: 0 }))
+// The varnish: what the wood's surface does to light. A height picture of
+// the planks (the seams between them and the end joints sunk a little, a
+// faint grain) turned into a normal map, and a roughness picture: glossy
+// where nobody runs, dull and worn in the keys and round the centre circle.
+function floorMaps() {
+  const S = 0.6; const w = 1500 * S; const h = 2800 * S
+  const hc = document.createElement('canvas'); hc.width = w; hc.height = h
+  const g = hc.getContext('2d'); g.scale(S, S)
+  const rnd = (() => { let s = 11; return () => { s = (s * 16807) % 2147483647; return s / 2147483647 } })()
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1500, 2800)
+  for (let x = 0; x < 1500; x += 38) {
+    for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(0,0,0,${0.04 + rnd() * 0.05})`; g.fillRect(x + 3 + rnd() * 32, rnd() * 2800, 1 + rnd() * 1.5, 120 + rnd() * 500) }
+    for (let y = rnd() * 400; y < 2800; y += 260 + rnd() * 420) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x, y, 38, 1.6) }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, 0, 1.6, 2800)
+  }
+  const src = g.getImageData(0, 0, w, h).data
+  const nc = document.createElement('canvas'); nc.width = w; nc.height = h
+  const ng = nc.getContext('2d'); const out = ng.createImageData(w, h); const o = out.data
+  const H = (x, y) => src[(Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4] / 255
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (H(x - 1, y) - H(x + 1, y)) * 2.2; const dy = (H(x, y - 1) - H(x, y + 1)) * 2.2
+      const l = Math.hypot(dx, dy, 1); const i = (y * w + x) * 4
+      o[i] = (dx / l * 0.5 + 0.5) * 255; o[i + 1] = (-dy / l * 0.5 + 0.5) * 255; o[i + 2] = (1 / l * 0.5 + 0.5) * 255; o[i + 3] = 255
+    }
+  }
+  ng.putImageData(out, 0, 0)
+  const rc = document.createElement('canvas'); rc.width = w / 2; rc.height = h / 2
+  const r = rc.getContext('2d'); r.scale(S / 2, S / 2)
+  r.fillStyle = 'rgb(0,205,0)'; r.fillRect(0, 0, 1500, 2800)
+  const worn = (cx, cy, rad, a) => { const gr = r.createRadialGradient(cx, cy, 0, cx, cy, rad); gr.addColorStop(0, `rgba(0,235,0,${a})`); gr.addColorStop(1, 'rgba(0,235,0,0)'); r.fillStyle = gr; r.fillRect(cx - rad, cy - rad, rad * 2, rad * 2) }
+  for (const y of [300, 2500]) { worn(750, y, 520, 0.75); worn(750, y, 260, 0.6) }
+  worn(750, 1400, 420, 0.5)
+  for (let k = 0; k < 90; k++) { r.fillStyle = `rgba(0,${150 + rnd() * 90},0,${0.08 + rnd() * 0.1})`; r.fillRect(rnd() * 1500, rnd() * 2800, 2 + rnd() * 30, 40 + rnd() * 240) }
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t }
+  return { normal: tex(nc), rough: tex(rc) }
+}
+// What the varnish mirrors: the hall seen from the floor — dark, with the
+// rows of lamps overhead burning far brighter than white, the scoreboard's
+// screens and the dim stands — as a blurred environment for the glossy coat.
+function hallEnvironment() {
+  const env = new THREE.Scene(); env.background = new THREE.Color(0x060608)
+  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(20), side: THREE.DoubleSide })
+  for (const z of [1, 7.5, 14, 20.5, 27]) for (const x of [-7, -3.5, 3.5, 7]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(Math.PI / 2), lamp); m.position.set(x, 15, z - 14); env.add(m) }
+  // and the floodlights round the top of the stands, which a low camera sees
+  // mirrored as long bright streaks across the far end of the court
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), lamp)
+    m.position.set(Math.sin(a) * 15, 9.5, Math.cos(a) * 22); m.lookAt(0, 0, 0); env.add(m)
+  }
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 3.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.36, 0.12) }))
+  board.position.set(0, 11.5, 0); env.add(board)
+  const stands = new THREE.Mesh(new THREE.CylinderGeometry(16, 11, 8, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.065, 0.085), side: THREE.BackSide }))
+  stands.position.y = 3; stands.scale.set(1, 1, 1.6); env.add(stands)
+  const pm = new THREE.PMREMGenerator(renderer)
+  const rt = pm.fromScene(env, 0.02)
+  pm.dispose()
+  return rt.texture
+}
+const floorCc = { value: 0.15 }
+const floorPlain = new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.82, metalness: 0 })
+const floorGloss = (() => {
+  const { normal, rough } = floorMaps()
+  const m = new THREE.MeshPhysicalMaterial({ map: floorPlain.map, roughness: 1, roughnessMap: rough, normalMap: normal, normalScale: new THREE.Vector2(0.55, 0.55), metalness: 0, specularIntensity: 0.35, clearcoat: 1, clearcoatRoughness: 0.1, envMap: hallEnvironment(), envMapIntensity: 1 })
+  // the key light is one huge lamp: mirrored at full strength it would burn
+  // a white hole into the varnish. The coat shows the hall's lamps instead.
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCcDirect = floorCc
+    sh.fragmentShader = 'uniform float uCcDirect;\n' + sh.fragmentShader.replace('( clearcoatSpecularDirect + clearcoatSpecularIndirect )', '( clearcoatSpecularDirect * uCcDirect + clearcoatSpecularIndirect )')
+  }
+  return m
+})()
+const court = new THREE.Mesh(new THREE.PlaneGeometry(15, 28), floorGloss)
 court.rotation.x = -Math.PI / 2
 court.position.set(0, 0, 14)
 court.receiveShadow = true
@@ -477,8 +558,10 @@ function ledTexture(w) {
 
 {
   // ── LED boards right round the court ─────────────────────────────────
+  // (lit from inside: their face a little brighter than white, so the pale
+  // tops of the letters glow in the bloom)
   const board = (w, x, z, ry) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.85, 0.12), [envMat({ color: 0x222226 }), envMat({ color: 0x222226 }), envMat({ color: 0x222226 }), envMat({ color: 0x222226 }), new THREE.MeshBasicMaterial({ map: ledTexture(w) }), envMat({ color: 0x222226 })])
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.85, 0.12), [envMat({ color: 0x222226 }), envMat({ color: 0x222226 }), envMat({ color: 0x222226 }), envMat({ color: 0x222226 }), new THREE.MeshBasicMaterial({ map: ledTexture(w), color: new THREE.Color(1.5, 1.5, 1.5) }), envMat({ color: 0x222226 })])
     m.position.set(x, 0.425, z); m.rotation.y = ry; m.layers.enable(1); scene.add(m)
   }
   board(34, -9.2, 14, Math.PI / 2); board(34, 9.2, 14, -Math.PI / 2)
@@ -607,8 +690,31 @@ function ledTexture(w) {
   scene.add(new THREE.Mesh(mergeGeometries(seatGeos), envMat({ color: 0xffffff, vertexColors: true })))
   const SHIRTS = [0x2e2e33, 0x3d3d43, 0x5e5e66, 0x85858c, 0xcacacd, 0xe8e9ec, 0x4f4f56, 0x9a9aa1, 0xc99a3a, 0xd9ad4a, 0xd9ad4a]
   const HEADS = [0x8d5524, 0xc68642, 0x5c3a21, 0xe0ac69, 0xf1c27d, 0xa0662f]
-  const body = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.2, 0.62, 6, 1, true), envMat({ color: 0xffffff }), crowd.length)
-  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 6, 4), envMat({ color: 0xffffff }), crowd.length)
+  // Alive: everyone sways a little to his own beat, and when the ball drops
+  // through the net (crowdU.uCheer, from the baked play) most of them jump
+  // up with both arms in the air while phones flash. All of it in the
+  // vertex shader, from a phase and a temperament per spectator.
+  const aPh = new Float32Array(crowd.length).map(() => rnd())
+  const aCh = new Float32Array(crowd.length).map(() => (rnd() < 0.25 ? 0 : 0.45 + rnd() * 0.55))
+  const lively = (mat, arms) => {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = crowdU.uT; sh.uniforms.uCheer = crowdU.uCheer
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPh; attribute float aCh; uniform float uT; uniform float uCheer;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float ph = aPh * 6.2832; float ch = uCheer * aCh;
+        ${arms ? 'float up = smoothstep(0.12, 0.5, ch); transformed *= up; transformed.x += 0.06 * sin(uT * 9.0 + ph) * transformed.y;' : ''}
+        transformed.y += ch * abs(sin(uT * 6.5 + ph)) * 0.36 + 0.015 * sin(uT * 1.7 + ph);
+        transformed.x += (1.0 - ch) * 0.02 * sin(uT * 1.1 + ph * 1.7) * transformed.y;`)
+    }
+    mat.customProgramCacheKey = () => 'crowd' + (arms ? '-arms' : '')
+    return mat
+  }
+  const geoWith = (geo) => { geo.setAttribute('aPh', new THREE.InstancedBufferAttribute(aPh, 1)); geo.setAttribute('aCh', new THREE.InstancedBufferAttribute(aCh, 1)); return geo }
+  const body = new THREE.InstancedMesh(geoWith(new THREE.CylinderGeometry(0.16, 0.2, 0.62, 6, 1, true)), lively(envMat({ color: 0xffffff })), crowd.length)
+  const head = new THREE.InstancedMesh(geoWith(new THREE.SphereGeometry(0.13, 6, 4)), lively(envMat({ color: 0xffffff })), crowd.length)
+  // two arms from the shoulders, folded away to nothing until they cheer
+  const armGeo = geoWith(mergeGeometries([-1, 1].map((sd) => new THREE.BoxGeometry(0.07, 0.46, 0.07).translate(0, 0.23, 0).rotateZ(-sd * 0.32).translate(sd * 0.15, 0, 0))))
+  const arms = new THREE.InstancedMesh(armGeo, lively(envMat({ color: 0xffffff }), true), crowd.length)
   const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const col = new THREE.Color()
   crowd.forEach((c, i) => {
     const lift = rnd() * 0.08
@@ -616,12 +722,34 @@ function ledTexture(w) {
     const sz = 0.9 + rnd() * 0.2
     m4.compose(new THREE.Vector3(c.x, c.y + 0.36 * sz + lift, c.z), q, new THREE.Vector3(sz, sz, sz)); body.setMatrixAt(i, m4)
     m4.compose(new THREE.Vector3(c.x, c.y + 0.82 * sz + lift, c.z), q, new THREE.Vector3(sz, sz, sz)); head.setMatrixAt(i, m4)
+    m4.compose(new THREE.Vector3(c.x, c.y + 0.6 * sz + lift, c.z), q, new THREE.Vector3(sz, sz, sz)); arms.setMatrixAt(i, m4)
     // further back rows sink a little further into the hall
     const h = 0.4 + c.row * 0.03
-    body.setColorAt(i, col.setHex(SHIRTS[Math.floor(rnd() * SHIRTS.length)]).lerp(haze, h))
+    body.setColorAt(i, col.setHex(SHIRTS[Math.floor(rnd() * SHIRTS.length)]).lerp(haze, h)); arms.setColorAt(i, col)
     head.setColorAt(i, col.setHex(HEADS[Math.floor(rnd() * HEADS.length)]).lerp(haze, h))
   })
-  scene.add(body, head)
+  scene.add(body, head, arms)
+  // phone flashes: a few now and then, many while they cheer
+  const fl = crowd.filter(() => rnd() < 0.09)
+  const flGeo = new THREE.BufferGeometry().setFromPoints(fl.map((c) => new THREE.Vector3(c.x, c.y + 0.95, c.z)))
+  flGeo.setAttribute('aPh', new THREE.BufferAttribute(new Float32Array(fl.length).map(() => rnd()), 1))
+  const flashes = new THREE.Points(flGeo, new THREE.ShaderMaterial({
+    uniforms: { uT: crowdU.uT, uCheer: crowdU.uCheer, uPx: crowdU.uPx },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aPh; uniform float uT; uniform float uCheer; uniform float uPx; varying float vOn;
+      void main() {
+        float f = fract(uT * (0.35 + aPh * 0.4) + aPh * 17.0);
+        float rate = mix(0.004, 0.07, uCheer);
+        vOn = f < rate ? 1.0 - f / rate : 0.0;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = vOn > 0.0 ? uPx * 0.4 / -mv.z : 0.0;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying float vOn;
+      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(6.0, 6.0, 6.5) * vOn * smoothstep(1.0, 0.0, d), 1.0); }`,
+  }))
+  flashes.frustumCulled = false
+  scene.add(flashes)
 
   // ── the hall above: dark walls, a roof, trusses with lights ───────────
   const wallTex = (() => {
@@ -2445,6 +2573,12 @@ let FIGS = []
 const PER_FIG = 7 + 15 * 7 + 3 + 5 // root, 15 bones, expression (effort, focus, joy), cloth (lag x y z, flutter, stride)
 const PER_BALL = 10
 let BAKED = null
+// how loud the crowd is, seconds after the ball dropped through: up at once,
+// held for a couple of seconds, then dying away
+const cheerEnv = (d) => (d < 0 ? 0 : Math.min(1, d / 0.3) * Math.max(0, 1 - Math.max(0, d - 2.2) / 2.5))
+// when the play reached its end on screen: a basket made right at the end is
+// still celebrated for a few seconds after it, on the crowd's own clock
+let endAt = 0
 function bake() {
   const t0 = performance.now()
   SAMPLES = N * SPS + 1
@@ -2458,6 +2592,10 @@ function bake() {
   const figs = new Float32Array(SAMPLES * FIGS.length * PER_FIG)
   const balls = new Float32Array(SAMPLES * PER_BALL)
   const swish = new Float32Array(SAMPLES * nets.length * 3)
+  // the crowd: how loud it is at each sample — up the moment the ball drops
+  // through a net, dying away over a few seconds
+  const cheer = new Float32Array(SAMPLES); const secs = new Float32Array(SAMPLES)
+  let sec = 0; let madeAt = -1; let wasIn = false
   for (let i = 0; i < SAMPLES; i++) {
     const ts = Math.min(0.999999, i / (SAMPLES - 1))
     // the samples are an equal share of each step; a longer step is more time per sample
@@ -2472,14 +2610,26 @@ function bake() {
     })
     ball.position.toArray(balls, i * PER_BALL); ball.quaternion.toArray(balls, i * PER_BALL + 3); ball.scale.toArray(balls, i * PER_BALL + 7)
     nets.forEach((nt, j) => { const o = (i * nets.length + j) * 3; swish[o] = nt.swish; swish[o + 1] = nt.sx; swish[o + 2] = nt.sz })
+    const isIn = nets.some((nt) => nt.swish > 0.25)
+    if (isIn && !wasIn) madeAt = sec
+    wasIn = isIn
+    secs[i] = sec
+    cheer[i] = madeAt < 0 ? 0 : cheerEnv(sec - madeAt)
+    sec += STEPD[stepAtTime(ts, N) - 1] / SPS
   }
-  BAKED = { figs, balls, swish, ms: performance.now() - t0 }
+  BAKED = { figs, balls, swish, cheer, secs, madeAt, ms: performance.now() - t0 }
 }
 const _qa = new THREE.Quaternion(); const _qb = new THREE.Quaternion(); const _va = new THREE.Vector3(); const _vb = new THREE.Vector3()
 function applyBaked(t) {
   const u = Math.max(0, Math.min(1, t)) * (SAMPLES - 1)
   const i0 = Math.min(SAMPLES - 2, Math.floor(u)); const a = u - i0
-  const { figs, balls, swish } = BAKED
+  const { figs, balls, swish, cheer, secs } = BAKED
+  crowdU.uCheer.value = cheer[i0] * (1 - a) + cheer[i0 + 1] * a
+  crowdU.uT.value = secs[i0] * (1 - a) + secs[i0 + 1] * a
+  if (t >= 0.999 && BAKED.madeAt >= 0 && endAt) {
+    crowdU.uT.value = secs[SAMPLES - 1] + (performance.now() - endAt) / 1000
+    crowdU.uCheer.value = cheerEnv(crowdU.uT.value - BAKED.madeAt)
+  }
   const blend = (arr, o0, o1, obj) => {
     obj.position.lerpVectors(_va.fromArray(arr, o0), _vb.fromArray(arr, o1), a)
     obj.quaternion.slerpQuaternions(_qa.fromArray(arr, o0 + 3), _qb.fromArray(arr, o1 + 3), a)
@@ -3173,10 +3323,10 @@ function holderAt(t) {
 //            warm pools of light left out, fewer samples for the outlines
 const dpr = window.devicePixelRatio || 1
 const QUALITY = {
-  high: { pr: Math.min(dpr, 2), shadows: true, map: 2048, msaa: 4, bgScale: 0.5, bgBlur: true, taps: 8, spots: true, nets: true, grade: true, reflect: 0.5 },
-  medium: { pr: Math.min(dpr, 1.5), shadows: true, map: 1024, msaa: 2, bgScale: 0.5, bgBlur: true, taps: 8, spots: false, nets: true, grade: true, reflect: 0 },
+  high: { pr: Math.min(dpr, 2), shadows: true, map: 2048, msaa: 4, bgScale: 0.5, bgBlur: true, taps: 8, spots: true, nets: true, grade: true, reflect: 0.5, gloss: true, bloom: true },
+  medium: { pr: Math.min(dpr, 1.5), shadows: true, map: 1024, msaa: 2, bgScale: 0.5, bgBlur: true, taps: 8, spots: false, nets: true, grade: true, reflect: 0, gloss: true, bloom: true },
   // for the video export: everything on, at the video's own size (no extra pixel density)
-  export: { pr: 1, shadows: true, map: 2048, msaa: 4, bgScale: 0.5, bgBlur: true, taps: 8, spots: true, nets: true, grade: true, reflect: 0.5, noScoreboard: true },
+  export: { pr: 1, shadows: true, map: 2048, msaa: 4, bgScale: 0.5, bgBlur: true, taps: 8, spots: true, nets: true, grade: true, reflect: 0.5, noScoreboard: true, gloss: true, bloom: true },
   low: { pr: 1, shadows: false, map: 512, msaa: 0, bgScale: 0.25, bgBlur: false, taps: 4, spots: false, nets: false, grade: false, reflect: 0 },
 }
 let quality = 'medium'
@@ -3187,6 +3337,8 @@ function applyQuality(q) {
   outlinePass.uniforms.taps.value = Q.taps
   spots.forEach((l) => { l.visible = Q.spots })
   gradePass.enabled = Q.grade
+  bloomPass.enabled = !!Q.bloom
+  court.material = Q.gloss ? floorGloss : floorPlain
   if (scoreboard) scoreboard.visible = !Q.noScoreboard
   qual.reflectScale = Q.reflect || 0.5; reflector.visible = Q.reflect > 0; beams.visible = Q.reflect > 0
   // smoothing: the picture is drawn into these two, so they carry the samples
@@ -3210,6 +3362,10 @@ function tick(ts) {
   if (ts - lastDraw < 1000 / 30 - 2) { schedule(); return }
   lastDraw = ts; dirty = false
   frame(target)
+  if (target >= 0.999 && BAKED.madeAt >= 0) {
+    if (!endAt) endAt = performance.now()
+    if (crowdU.uCheer.value > 0.001 || crowdU.uT.value - BAKED.madeAt < 1) { dirty = true; schedule() }
+  } else endAt = 0
 }
 
 let figKey = null
